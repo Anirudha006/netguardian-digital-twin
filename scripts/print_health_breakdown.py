@@ -24,9 +24,9 @@ def main():
     admin_user = db.query(User).filter(User.username == "admin").first()
     demo_manager.reset_demo(db, admin_user=admin_user)
 
-    for s in range(1, 6):
+    for s in range(1, 13):
         res = demo_manager.execute_step(s, db, user=admin_user)
-        if s in [3, 4, 5]:
+        if s in [3, 4, 5, 11, 12]:
             h_data = calculate_network_health(db)
             print(f"=== STEP {s}: {res['title']} ===")
             print(f"Overall Health Score: {h_data['health_score']}% ({h_data['health_status']})")

@@ -26,7 +26,7 @@ class RoleBasedAnomalyDetector:
     - Prevents false positives by calibrating normal density per device operational profile.
     - Computes continuous anomaly scores [0.0, 1.0], categorical confidence (High, Medium, Low),
       and dynamic plain-language explanations.
-    - Persists trained models to data/models/ with holdout validation benchmarks.
+    - Persists trained models to data/models/ with validation benchmarks.
     - Gracefully falls back if model files are unavailable or corrupted (Task 8 & Check 5).
     """
 
@@ -69,7 +69,7 @@ class RoleBasedAnomalyDetector:
     def train_and_save(self, csv_dataset_path: str = CSV_PATH) -> Dict[str, Any]:
         """
         Train role-specific Isolation Forest models and global fallback model from CSV dataset.
-        Evaluates holdout performance and persists artifacts to disk.
+        Evaluates benchmark performance and persists artifacts to disk.
         """
         if not os.path.exists(csv_dataset_path):
             generate_and_save_training_dataset(csv_dataset_path)
@@ -135,7 +135,7 @@ class RoleBasedAnomalyDetector:
         self.trained_at = utcnow().isoformat()
         self.training_samples_count = len(X_all)
 
-        # Compute holdout validation metrics on the synthetic test set (Task 6)
+        # Compute validation metrics on the synthetic benchmark dataset (Task 6)
         # Invert IsolationForest predictions (-1 is anomaly -> 1, 1 is normal -> 0)
         raw_preds = global_clf.predict(X_all)
         y_pred = np.where(raw_preds == -1, 1, 0)
@@ -317,7 +317,7 @@ class RoleBasedAnomalyDetector:
         }
 
     def get_model_info(self) -> Dict[str, Any]:
-        """Model Card metadata with holdout precision, recall, and false positive counts (Task 6)."""
+        """Model Card metadata with validation precision, recall, and false positive counts (Task 6)."""
         status_label = "READY" if (self.is_trained and self.is_loaded) else "UNAVAILABLE"
         return {
             "model_type": self.model_type,

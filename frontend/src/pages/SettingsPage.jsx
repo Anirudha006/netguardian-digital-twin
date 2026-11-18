@@ -472,7 +472,7 @@ export default function SettingsPage() {
         {/* Validation Benchmarks */}
         <div style={{ marginBottom: 16 }}>
           <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#334155', marginBottom: 6 }}>
-            Validation Benchmarks (Synthetic Holdout)
+            Validation Benchmarks (Synthetic Benchmark Dataset)
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
             <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '8px 12px' }}>
