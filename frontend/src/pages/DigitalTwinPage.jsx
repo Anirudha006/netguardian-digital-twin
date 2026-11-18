@@ -3,6 +3,7 @@ import { RefreshCw, Layers, Link2, Shield, AlertTriangle } from 'lucide-react';
 import { api } from '../services/api';
 import TopologyGraph from '../components/topology/TopologyGraph';
 import DeviceDrawer from '../components/device/DeviceDrawer';
+import InfoTooltip from '../components/common/InfoTooltip';
 
 export default function DigitalTwinPage({ onNavigate }) {
   const [topology, setTopology] = useState({ nodes: [], edges: [], state: 'SYNCHRONIZED' });
@@ -63,6 +64,7 @@ export default function DigitalTwinPage({ onNavigate }) {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a' }}>Digital Twin</h1>
+            <InfoTooltip term="digital_twin" />
             <span style={{ fontSize: '0.6875rem', fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
               MODE: SIMULATION
             </span>
@@ -75,11 +77,11 @@ export default function DigitalTwinPage({ onNavigate }) {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {msg && <span style={{ fontSize: '0.75rem', color: '#059669', background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '5px 10px', borderRadius: 8, fontWeight: 600 }}>{msg}</span>}
           {isOutOfSync ? (
-            <span data-testid="twin-sync-badge" style={{ fontSize: '0.75rem', fontWeight: 700, padding: '5px 10px', borderRadius: 8, background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', display: 'flex', alignItems: 'center', gap: 5 }}>
+            <span data-testid="twin-sync-badge" style={{ fontSize: '0.75rem', fontWeight: 700, padding: '5px 10px', borderRadius: 8, background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', display: 'flex', alignItems: 'center', gap: 5 }}>
               ⚠️ OUT OF SYNC
             </span>
           ) : (
-            <span data-testid="twin-sync-badge" style={{ fontSize: '0.75rem', fontWeight: 700, padding: '5px 10px', borderRadius: 8, background: '#f0fdf4', color: '#059669', border: '1px solid #bbf7d0', display: 'flex', alignItems: 'center', gap: 5 }}>
+            <span data-testid="twin-sync-badge" style={{ fontSize: '0.75rem', fontWeight: 700, padding: '5px 10px', borderRadius: 8, background: '#f0fdf4', color: '#047857', border: '1px solid #bbf7d0', display: 'flex', alignItems: 'center', gap: 5 }}>
               ● SYNCHRONIZED
             </span>
           )}

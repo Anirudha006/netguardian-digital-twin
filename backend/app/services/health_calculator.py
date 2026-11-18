@@ -48,6 +48,7 @@ def calculate_network_health(db: Session) -> Dict[str, Any]:
     # 1. Active Threats Penalty (Cap: 35.0)
     active_alerts = db.query(Alert).filter(Alert.status.in_(["NEW", "INVESTIGATING"])).all()
     raw_threat_deductions = 0.0
+    active_threats_list = []
     for a in active_alerts:
         sev = (a.severity or "").upper()
         if sev == "CRITICAL":
@@ -58,6 +59,16 @@ def calculate_network_health(db: Session) -> Dict[str, Any]:
             raw_threat_deductions += 5.0
         else:
             raw_threat_deductions += 2.0
+        active_threats_list.append({
+            "id": a.id,
+            "title": a.title,
+            "severity": a.severity,
+            "device_name": a.source_ip or "Unknown",
+            "source_ip": a.source_ip,
+            "destination_ip": a.destination_ip,
+            "status": a.status,
+            "event_type": a.event_type,
+        })
     threat_deductions = min(35.0, raw_threat_deductions)
 
     # 2. Suspicious / Compromised Devices Penalty (Cap: 25.0)
@@ -158,6 +169,7 @@ def calculate_network_health(db: Session) -> Dict[str, Any]:
         "is_clamped": is_clamped,
         "clamp_explanation": clamp_explanation,
         "factors": factors,
+        "active_threats": active_threats_list,
         "penalties": {
             "active_threats": round(raw_threat_deductions, 1),
             "suspicious_devices": round(raw_suspicious_deductions, 1),
@@ -274,6 +286,8 @@ def calculate_device_risk_breakdown(device: Device, db: Session) -> Dict[str, An
     return {
         "device_id": device.id,
         "device_name": device.device_name,
+        "criticality": crit,
+        "criticality_multiplier": crit_mult,
         "risk_score": round(computed_risk, 1),
         "trust_score": round(computed_trust, 1),
         "status": device.status,

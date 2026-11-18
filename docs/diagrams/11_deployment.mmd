@@ -1,0 +1,17 @@
+flowchart LR
+    INET["Internet / WAN"]
+    RTR["Edge Router / Firewall (192.168.1.1)"]
+    SW["Managed Switch (Port 24 = SPAN Mirror TX/RX)"]
+    PC["Authorized Lab PCs / Faculty Laptops"]
+    SRV["App Server (.1.20) & Crown-Jewel DB (.1.21)"]
+    HOST["Monitoring Host / Raspberry Pi 4 or 5"]
+    NIC_CAP["NIC 2: Promiscuous Tap (No IP - Metadata Only)"]
+    NIC_MGT["NIC 1: Mgmt HTTPS Console (:8000 / :5175)"]
+
+    INET <--> RTR
+    RTR <--> SW
+    SW <--> PC
+    SW <--> SRV
+    SW -.->|"Passive 1-Way SPAN Mirror"| NIC_CAP
+    NIC_CAP --> HOST
+    HOST --> NIC_MGT

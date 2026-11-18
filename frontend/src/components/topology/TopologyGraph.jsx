@@ -60,8 +60,8 @@ function computeLayout(nodes) {
   const rowsPerCol = lvl3Count <= 8 ? Math.max(1, lvl3Count) : Math.max(6, Math.min(10, Math.ceil(Math.sqrt(lvl3Count * 1.1))));
   const colsNeeded = Math.max(1, Math.ceil(lvl3Count / rowsPerCol));
 
-  const yGap = lvl3Count > 25 ? 54 : 64;
-  const xGap = lvl3Count > 25 ? 68 : 80;
+  const yGap = lvl3Count > 25 ? 76 : 78;
+  const xGap = lvl3Count > 25 ? 88 : 96;
 
   const totalHeight = Math.max(540, (rowsPerCol * yGap) + 120);
   const lvl3BaseX = 480;
@@ -177,7 +177,10 @@ export default function TopologyGraph({ nodes = [], edges = [], selectedNode, on
 
       <svg
         ref={svgRef}
-        width="100%" height={H}
+        role="img"
+        aria-label="Network topology interactive graph map"
+        width="100%" height="100%"
+        preserveAspectRatio="xMidYMid meet"
         viewBox={`${-pan.x / zoom} ${-pan.y / zoom} ${W / zoom} ${H / zoom}`}
         style={{ cursor: dragging ? 'grabbing' : 'grab', display: 'block' }}
         onWheel={(e) => {

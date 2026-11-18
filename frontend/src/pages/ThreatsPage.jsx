@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import { showToast } from '../App';
+import InfoTooltip from '../components/common/InfoTooltip';
 
 const SEV_ORDER = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3, INFO: 4 };
 
@@ -313,6 +314,7 @@ export default function ThreatsPage({ onNavigate }) {
 
           {/* Severity Filter */}
           <select
+            aria-label="Filter alerts by severity"
             className="ng-select"
             style={{ width: 150 }}
             value={filterSev}
@@ -328,6 +330,7 @@ export default function ThreatsPage({ onNavigate }) {
 
           {/* Status Filter */}
           <select
+            aria-label="Filter alerts by status"
             className="ng-select"
             style={{ width: 160 }}
             value={filterStatus}
@@ -343,6 +346,7 @@ export default function ThreatsPage({ onNavigate }) {
 
           {/* Event Type Filter */}
           <select
+            aria-label="Filter alerts by event type"
             className="ng-select"
             style={{ width: 190 }}
             value={filterType}
@@ -360,6 +364,7 @@ export default function ThreatsPage({ onNavigate }) {
 
           {/* Date Filter */}
           <select
+            aria-label="Filter alerts by date range"
             className="ng-select"
             style={{ width: 130 }}
             value={dateRange}
@@ -683,6 +688,7 @@ export default function ThreatsPage({ onNavigate }) {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.75rem', fontWeight: 700, color: '#1e40af', textTransform: 'uppercase' }}>
                       <Cpu size={14} /> AI Analysis Engine Assessment
+                      <InfoTooltip term="anomaly_score" compact />
                     </div>
                     <span style={{
                       fontSize: '0.7rem',

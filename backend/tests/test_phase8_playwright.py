@@ -12,7 +12,7 @@ os.makedirs(SCREENSHOT_DIR, exist_ok=True)
 DOCS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "docs"))
 os.makedirs(DOCS_DIR, exist_ok=True)
 
-ARTIFACT_DIR = r"C:\Users\srini\.gemini\antigravity\brain\3166697a-8be2-4b72-80cd-0bd4dcc6a45e"
+ARTIFACT_DIR = os.environ.get("NETGUARDIAN_ARTIFACTS_DIR", os.path.abspath(os.path.join(DOCS_DIR, "artifacts")))
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5175")
 AXE_SCRIPT_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "node_modules", "axe-core", "axe.min.js"))
 

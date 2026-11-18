@@ -80,7 +80,7 @@ class DemoScenarioManager:
                 "step": 7,
                 "title": "Dashboard Alerts Operator",
                 "target_page": "dashboard",
-                "narration": "Network Health Score drops to 80% (DEGRADED). Dashboard highlights open threat in 'Needs Attention' with direct triage recommendation.",
+                "narration": "Network Health Score drops to 19.5% (CRITICAL). Dashboard highlights open threat in 'Needs Attention' with direct triage recommendation.",
                 "action": "Inspect operator guidance card and open threat details."
             },
             8: {
@@ -101,7 +101,7 @@ class DemoScenarioManager:
                 "step": 10,
                 "title": "Calculate Attack Paths",
                 "target_page": "what-if",
-                "narration": "Digital Twin traverses structural graph: traces lateral path Rogue-Laptop → Switch → Server → Database (3 hops). Critical target reached = YES, Path Risk = 60.5 (HIGH).",
+                "narration": "Digital Twin traverses structural graph: traces lateral path Rogue-Laptop → Switch → Server → Database (3 hops). Critical target reached = YES, Path Risk = 80.25 (CRITICAL).",
                 "action": "Inspect attack path steps and mathematical formula breakdown."
             },
             11: {
@@ -115,7 +115,7 @@ class DemoScenarioManager:
                 "step": 12,
                 "title": "Path Interrupted & Risk Reduced",
                 "target_page": "what-if",
-                "narration": "Attack path severed: reachable systems reduced from 3 to 0. Simulated Path Risk drops from 60.5 to 0.0. Rogue-Laptop remains ISOLATED (risk reduced to 10.0, network health improved to 90.0). Incident contained; physical removal required to return to 100% baseline.",
+                "narration": "Attack path severed: reachable systems reduced from 11 to 0. Simulated Path Risk drops from 80.25 to 0.0. Rogue-Laptop remains ISOLATED (risk reduced to 10.0, network health improved to 90.0%). Incident contained; physical removal required to return to 100% baseline.",
                 "action": "Review Before vs After comparison and final report readiness."
             }
         }
@@ -213,20 +213,22 @@ class DemoScenarioManager:
             db.commit()
 
         elif step_number == 5:
-            # Trigger rule engine detection
-            server_dev = db.query(Device).filter(Device.device_name == "Server").first()
-            dst_ip = server_dev.ip_address if server_dev else "192.168.1.20"
-            rule_engine.trigger_simulated_security_event(
-                event_type="PORT_SCAN",
-                source_ip=self.rogue_device_ip,
-                target_ip=dst_ip
-            )
+            # Trigger rule engine detection on existing traffic window (avoids duplicating the 17 flows from step 4)
+            detected = rule_engine.run_detection_pipeline(window_seconds=120)
+            if not any(a.event_type == "PORT_SCAN" for a in detected):
+                server_dev = db.query(Device).filter(Device.device_name == "Server").first()
+                dst_ip = server_dev.ip_address if server_dev else "192.168.1.20"
+                rule_engine.trigger_simulated_security_event(
+                    event_type="PORT_SCAN",
+                    source_ip=self.rogue_device_ip,
+                    target_ip=dst_ip
+                )
             digital_twin.sync_from_database(db)
 
         elif step_number == 6:
             # AI flags behavioral anomaly
-            alert = db.query(Alert).filter(Alert.source_ip == self.rogue_device_ip).order_by(Alert.id.desc()).first()
-            if alert:
+            alerts = db.query(Alert).filter(Alert.source_ip == self.rogue_device_ip).all()
+            for alert in alerts:
                 alert.detected_by = "rule+ai"
                 alert.ai_score = 0.88
                 alert.ai_confidence = "High"
@@ -236,6 +238,7 @@ class DemoScenarioManager:
                     "• Traffic throughput is 8.5× above baseline average.\n"
                     "• Connection frequency increased sharply on unauthorized subnet IP."
                 )
+            if alerts:
                 db.commit()
             digital_twin.sync_from_database(db)
 

@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { X, AlertTriangle, CheckCircle, Crosshair, Shield, Info, Activity } from 'lucide-react';
 import { api } from '../../services/api';
+import InfoTooltip from '../common/InfoTooltip';
 
 function RiskBar({ score }) {
   const color = score >= 75 ? '#dc2626' : score >= 40 ? '#d97706' : '#059669';
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4, fontSize: '0.75rem' }}>
-        <span style={{ color: '#64748b', fontWeight: 600 }}>Risk Score</span>
-        <span style={{ fontWeight: 800, color }}>{score}/100</span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, fontSize: '0.75rem' }}>
+        <span style={{ color: '#64748b', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          Risk Score <InfoTooltip term="risk_score" compact />
+        </span>
+        <span data-testid="drawer-total-risk" style={{ fontWeight: 800, color }}>{score}/100</span>
       </div>
       <div className="health-bar-track">
         <div className="health-bar-fill" style={{ width: `${score}%`, background: color }} />
@@ -124,8 +127,11 @@ export default function DeviceDrawer({ device, onClose, onRunWhatIf, onDeviceUpd
           {/* Risk Score */}
           <div className="ng-card-sm" style={{ marginBottom: 16 }}>
             <RiskBar score={risk} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10, fontSize: '0.75rem', color: '#64748b' }}>
-              <span>Trust Level: <strong style={{ color: (device.trust_level === 'HIGH' ? '#059669' : device.trust_level === 'MEDIUM' ? '#2563eb' : device.trust_level === 'LOW' ? '#d97706' : '#dc2626') }}>{device.trust_level || 'MEDIUM'} ({trust}/100)</strong></span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, fontSize: '0.75rem', color: '#64748b' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                Trust Level: <strong style={{ color: (device.trust_level === 'HIGH' ? '#059669' : device.trust_level === 'MEDIUM' ? '#2563eb' : device.trust_level === 'LOW' ? '#d97706' : '#dc2626') }}>{device.trust_level || 'MEDIUM'} ({trust}/100)</strong>
+                <InfoTooltip term="trust_score" compact />
+              </span>
               <span>Criticality: <strong>{device.criticality || 'Medium'}</strong></span>
             </div>
           </div>
@@ -151,9 +157,9 @@ export default function DeviceDrawer({ device, onClose, onRunWhatIf, onDeviceUpd
           </div>
 
           {/* Risk breakdown (Why This Risk?) */}
-          {loading && <div style={{ color: '#94a3b8', fontSize: '0.8125rem', textAlign: 'center', padding: 12 }}>Loading risk analysis…</div>}
+          {loading && <div style={{ color: '#64748b', fontSize: '0.8125rem', textAlign: 'center', padding: 12 }}>Loading risk analysis…</div>}
 
-          {(riskData?.factors?.length > 0 || riskData?.breakdown?.length > 0) && (
+          {!loading && (riskData?.factors?.length > 0 || riskData?.breakdown?.length > 0) && (
             <div className="ng-card-sm" style={{ marginBottom: 16 }}>
               <div style={{ fontSize: '0.8125rem', fontWeight: 800, color: '#0f172a', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <AlertTriangle size={14} color="#d97706" />
@@ -162,6 +168,14 @@ export default function DeviceDrawer({ device, onClose, onRunWhatIf, onDeviceUpd
               <p style={{ fontSize: '0.725rem', color: '#64748b', marginBottom: 10 }}>
                 Transparent mathematical score breakdown based on asset criticality, behavior, and threat signals.
               </p>
+              <div style={{ fontSize: '0.75rem', color: '#334155', background: '#f8fafc', padding: '6px 10px', borderRadius: 6, marginBottom: 8, border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between' }}>
+                <span>Asset Criticality: <strong>{(device.criticality || 'MEDIUM').toUpperCase()}</strong></span>
+                <span style={{ color: '#64748b' }}>
+                  Weighting: {riskData?.criticality_multiplier !== undefined
+                    ? `${riskData.criticality_multiplier}x`
+                    : ((device.criticality || '').toUpperCase() === 'CRITICAL' ? '1.4x' : (device.criticality || '').toUpperCase() === 'HIGH' ? '1.2x' : (device.criticality || '').toUpperCase() === 'LOW' ? '0.8x' : '1.0x')}
+                </span>
+              </div>
               {(riskData.factors || riskData.breakdown).map((f, i) => {
                 const impactVal = f.impact !== undefined ? f.impact : f.points;
                 const nameLabel = f.name || f.label;

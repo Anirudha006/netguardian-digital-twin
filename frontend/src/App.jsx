@@ -11,6 +11,7 @@ import TrafficPage from './pages/TrafficPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import ReportsPage from './pages/ReportsPage';
 import SettingsPage from './pages/SettingsPage';
+import HelpPage from './pages/HelpPage';
 import GuidedDemoModal from './components/demo/GuidedDemoModal';
 import OnboardingModal from './components/common/OnboardingModal';
 import { api } from './services/api';
@@ -284,6 +285,7 @@ function MainApp() {
     reports: <ReportsPage />,
     settings: <SettingsPage />,
     profile: <ProfilePage onNavigate={navigateTo} onReplayTutorial={() => setIsOnboardingOpen(true)} />,
+    help: <HelpPage onNavigate={navigateTo} onOpenDemo={() => { setIsDemoOpen(true); setIsDemoDocked(false); }} onOpenOnboarding={() => setIsOnboardingOpen(true)} />,
   };
 
   return (

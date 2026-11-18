@@ -1,0 +1,17 @@
+flowchart TD
+    FLOW["Ingested Traffic Flows (last 30s)"]
+    R1["Check 1: UNKNOWN_DEVICE (conf 0.95)"]
+    R2["Check 2: PORT_SCAN >= 15 ports (conf 0.92)"]
+    R3["Check 3: FAILED_AUTH >= 5 fails (conf 0.91)"]
+    R4["Check 4: SUSPICIOUS_OUTBOUND port 4444/6667/31337/23 (conf 0.90)"]
+    R5["Check 5: CRITICAL_ASSET_ACCESS non-server to DB (conf 0.96)"]
+    R6["Check 6: TRAFFIC_ANOMALY >= 3.0x baseline (conf 0.88)"]
+    ML["Layer 2: Isolation Forest (score >= 0.58 across 2 windows)"]
+    DEDUP{"Open Alert Exists for (event_type, source)?"}
+    UPD["Increment occurrence_count + Update last_seen & AI Score"]
+    NEW["Insert SecurityEvent + Alert (NEW)"]
+    UPD_RISK["Recompute Device Risk, Trust & Network Health"]
+
+    FLOW --> R1 & R2 & R3 & R4 & R5 & R6 --> ML --> DEDUP
+    DEDUP -->|"Yes"| UPD --> UPD_RISK
+    DEDUP -->|"No"| NEW --> UPD_RISK

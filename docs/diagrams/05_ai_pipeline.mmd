@@ -1,0 +1,16 @@
+flowchart LR
+    RAW["Raw Traffic Window (30s)"]
+    EXT["8-Feature Extractor (packets, bytes, conns, dur, u_ports, u_ips, fails, rate)"]
+    ROUTE{"Role Router"}
+    M1["Endpoint Isolation Forest"]
+    M2["Server Isolation Forest"]
+    M3["IoT / Network / Global Forest"]
+    CAL["Score Calibrator (Outlier 0.60..0.95 / Inlier 0.08..0.45)"]
+    EXP["XAI Baseline Comparator (ROLE_BASELINES)"]
+    OUT["Advisory Output (Score >= 0.58 ANOMALOUS + Plain Reasons + Disclaimer)"]
+
+    RAW --> EXT --> ROUTE
+    ROUTE --> M1 --> CAL
+    ROUTE --> M2 --> CAL
+    ROUTE --> M3 --> CAL
+    CAL --> EXP --> OUT

@@ -88,7 +88,7 @@
 ## ADR-018: Role-Specific Isolation Forest Calibration
 - **Decision**: Train separate `IsolationForest` models for each device role (`endpoint`, `server`, `iot`, `network`) alongside a global fallback model, utilizing 8 standardized numerical features (`packet_count`, `bytes`, `connection_count`, `connection_duration`, `unique_destination_ports`, `unique_destination_ips`, `failed_connections`, `traffic_rate`).
 - **Rationale**: A single global model conflates normal server behavior (high connection volume, multi-client servicing) with endpoint behavior, creating either high false-positive rates on servers or low sensitivity on compromised endpoints. Per-role partitioning provides tight behavioral baselines customized to each asset tier.
-- **Consequences**: High precision (93.3%) on synthetic benchmark datasets; zero false-positive alerts across 120 normal ticks in Normal, Light, and Busy network traffic.
+- **Consequences**: High precision (94.9%), 67.6% recall, and 79.0% F1-score on synthetic benchmark datasets; zero false-positive alerts across 120 normal ticks in Normal, Light, and Busy network traffic.
 
 ## ADR-019: Dynamic Multiplier-Delta Explainability (XAI)
 - **Decision**: Generate human-readable alert reasons by computing dynamic multipliers and baseline deltas against learned role baselines rather than outputting static boilerplate strings.
@@ -182,3 +182,13 @@
      Target analytical endpoints benchmark under 500 ms when evaluated against 50,000 traffic records and 100 devices through compound SQLite indexes on `(data_source, timestamp)`, `(source_ip, bytes)`, and `(protocol)`.
 - **Rationale**: Ensures enterprise-grade analytical visibility, accessible visual feedback, zero client lag, strict compliance with the security audit report specification, and reliable data integrity.
 - **Consequences**: Fast, professional, print-ready, and downloadable PDF reports directly auditable in defensive network security operations.
+
+## ADR-029: Ephemeral Test Database & Server Isolation (`conftest.py`)
+- **Decision**: Redirect `DATABASE_URL` to isolated temporary SQLite databases (`ng_pytest_api_*.db` and `ng_pytest_pw_*.db`) before test collection, launching ephemeral Uvicorn (`18000`) and Vite (`15175`) instances only when Playwright tests are collected.
+- **Rationale**: Prevents automated test suites from modifying or corrupting local development SQLite databases (`netguardian.db`).
+- **Consequences**: SHA-256 checksums of root and backend development databases remain completely unchanged across full test runs.
+
+## ADR-030: Executable Documentation Parity & In-App Glossaries (Phase 10)
+- **Decision**: Automate generation of `docs/API.md` from `app.openapi()` (`scripts/generate_api_docs.py`), render all 11 architecture/sequence diagrams from versioned `.mmd` sources (`scripts/render_diagrams.py`), pair `docs/METHODOLOGY.md` with an automated unit test validating live Python constants (`test_methodology_matches_code_constants`), and surface inline `"What does this mean?"` tooltips + a `Help` page in React.
+- **Rationale**: Eliminates silent drift between documented formulas/endpoints and runtime code (catching stale `-20.0` vs actual `-10.0` containment credit and pre-Phase-7 formula text) while lowering conceptual onboarding friction at 768px+ widths.
+- **Consequences**: Code changes to risk/health weights or API endpoints fail verification immediately unless documentation and `docs/API.md` stay synchronized.

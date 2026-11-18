@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 SCREENSHOT_DIR = os.path.join(os.path.dirname(__file__), "screenshots")
 os.makedirs(SCREENSHOT_DIR, exist_ok=True)
 
-ARTIFACT_DIR = r"C:\Users\srini\.gemini\antigravity\brain\3166697a-8be2-4b72-80cd-0bd4dcc6a45e"
+ARTIFACT_DIR = os.environ.get("NETGUARDIAN_ARTIFACTS_DIR", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "docs", "artifacts")))
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5175")
 BACKEND_URL = os.environ.get("BACKEND_URL", "http://127.0.0.1:8000")
 
@@ -295,3 +295,172 @@ def test_phase9_comprehensive_frontend_pages():
         save_and_copy(page, "phase9_ui_07_reports.png")
 
         browser.close()
+
+
+def test_phase9_xss_device_and_search_playwright():
+    """
+    Item 3: Verify stored & reflected XSS payloads in device creation and search bar:
+      - <img src=x onerror=window.__xss=1>
+      - <script>window.__xss=1</script>
+    Verify window.__xss remains undefined and the payloads render literally as text.
+    """
+    reset_baseline()
+    xss_img = "<img src=x onerror=window.__xss=1>"
+    xss_script = "<script>window.__xss=1</script>"
+    created_ids = []
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        context = browser.new_context(viewport={"width": 1440, "height": 950})
+        page = context.new_page()
+        page.route("**/*fonts.g*", lambda route: route.abort())
+        page.add_init_script("localStorage.setItem('ng_onboarded', 'true');")
+
+        # Login
+        page.goto(f"{FRONTEND_URL}/")
+        page.wait_for_selector('input[type="text"]', timeout=10000)
+        page.fill('input[type="text"]', 'admin')
+        page.fill('input[type="password"]', 'admin123')
+        page.click('button[type="submit"]')
+        page.wait_for_selector('text=NETGUARDIAN', timeout=12000)
+        dismiss_all_modals(page)
+
+        # Go to Network Operations
+        page.click('button.ng-navitem:has-text("Network")')
+        page.wait_for_selector('h1:has-text("Network Operations")', timeout=8000)
+
+        # Create Device 1 with <img ...> payload via modal
+        page.click('button:has-text("Add Simulated Device")')
+        page.wait_for_selector('input[placeholder="e.g., Security-Auditor-PC"]', timeout=5000)
+        page.fill('input[placeholder="e.g., Security-Auditor-PC"]', xss_img)
+        page.fill('input[placeholder="192.168.1.55"]', '10.123.1.1')
+        page.fill('input[placeholder="00:1A:2B:3C:4D:55"]', 'AA:BB:CC:DD:01:01')
+        page.click('div.ng-modal button[type="submit"]')
+        page.wait_for_selector('div.ng-modal', state="detached", timeout=8000)
+
+        # Create Device 2 with <script>...</script> payload via modal
+        page.click('button:has-text("Add Simulated Device")')
+        page.wait_for_selector('input[placeholder="e.g., Security-Auditor-PC"]', timeout=5000)
+        page.fill('input[placeholder="e.g., Security-Auditor-PC"]', xss_script)
+        page.fill('input[placeholder="192.168.1.55"]', '10.123.1.2')
+        page.fill('input[placeholder="00:1A:2B:3C:4D:55"]', 'AA:BB:CC:DD:01:02')
+        page.click('div.ng-modal button[type="submit"]')
+        page.wait_for_selector('div.ng-modal', state="detached", timeout=8000)
+
+        search_input = page.locator('input[placeholder*="Search by device name"]')
+
+        # Search for <img> XSS payload & verify literal rendering + window.__xss === undefined
+        search_input.fill(xss_img)
+        page.wait_for_timeout(400)
+        table_text_img = page.locator("table").inner_text()
+        assert xss_img in table_text_img, f"Expected literal string {xss_img!r} in table text: {table_text_img}"
+        assert page.evaluate("() => typeof window.__xss === 'undefined'") is True, "window.__xss was executed!"
+        assert page.evaluate("() => window.__xss") is None
+
+        # Search for <script> XSS payload & verify literal rendering + window.__xss === undefined
+        search_input.fill(xss_script)
+        page.wait_for_timeout(400)
+        table_text_script = page.locator("table").inner_text()
+        assert xss_script in table_text_script, f"Expected literal string {xss_script!r} in table text: {table_text_script}"
+        assert page.evaluate("() => typeof window.__xss === 'undefined'") is True, "window.__xss was executed!"
+        assert page.evaluate("() => window.__xss") is None
+
+        save_and_copy(page, "phase9_xss_protection.png")
+        browser.close()
+
+    # Clean up test XSS devices via API
+    try:
+        tok = httpx.post(f"{BACKEND_URL}/api/auth/login", json={"username": "admin", "password": "admin123"}, timeout=5.0).json()["access_token"]
+        devs = httpx.get(f"{BACKEND_URL}/api/devices", headers={"Authorization": f"Bearer {tok}"}, timeout=5.0).json()
+        for d in devs:
+            if d.get("ip_address") in ["10.123.1.1", "10.123.1.2"]:
+                httpx.delete(f"{BACKEND_URL}/api/devices/{d['id']}", headers={"Authorization": f"Bearer {tok}"}, timeout=5.0)
+    except Exception:
+        pass
+
+
+def test_phase9_100_devices_network_map_playwright():
+    """
+    Item 5: Populate 100 devices, capture Playwright screenshot of Network Map,
+    and programmatically verify ZERO overlapping node bounding circles in SVG.
+    """
+    reset_baseline()
+    tok = httpx.post(f"{BACKEND_URL}/api/auth/login", json={"username": "admin", "password": "admin123"}, timeout=10.0).json()["access_token"]
+    hdrs = {"Authorization": f"Bearer {tok}"}
+
+    created_ids = []
+    with httpx.Client(timeout=10.0) as client:
+        for i in range(100):
+            r = client.post(
+                f"{BACKEND_URL}/api/devices",
+                json={
+                    "device_name": f"MapAudit-{i+1:03d}",
+                    "ip_address": f"10.220.{i // 200}.{10 + (i % 200)}",
+                    "mac_address": f"52:54:00:99:{(i // 256):02X}:{(i % 256):02X}",
+                    "device_type": "Workstation" if i % 3 else "IoT",
+                    "criticality": "LOW",
+                    "trust_level": "MEDIUM",
+                    "status": "ONLINE"
+                },
+                headers=hdrs
+            )
+            if r.status_code in [200, 201]:
+                created_ids.append(r.json()["id"])
+
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            context = browser.new_context(viewport={"width": 1600, "height": 1000})
+            page = context.new_page()
+            page.route("**/*fonts.g*", lambda route: route.abort())
+            page.add_init_script("localStorage.setItem('ng_onboarded', 'true');")
+
+            page.goto(f"{FRONTEND_URL}/")
+            page.wait_for_selector('input[type="text"]', timeout=10000)
+            page.fill('input[type="text"]', 'admin')
+            page.fill('input[type="password"]', 'admin123')
+            page.click('button[type="submit"]')
+            page.wait_for_selector('text=NETGUARDIAN', timeout=12000)
+            dismiss_all_modals(page)
+
+            page.click('button.ng-navitem:has-text("Network")')
+            page.wait_for_selector('h1:has-text("Network Operations")', timeout=8000)
+            page.click('button:has-text("Network Map")')
+            page.wait_for_selector('[data-testid="topology-node"]', timeout=10000)
+            page.wait_for_function("document.querySelectorAll('[data-testid=\"topology-node\"]').length >= 100", timeout=10000)
+            page.wait_for_timeout(500)
+
+            # Programmatic zero-overlap verification on rendered SVG coordinates
+            overlap_report = page.evaluate("""() => {
+                const nodes = Array.from(document.querySelectorAll('[data-testid="topology-node"]'));
+                const coords = nodes.map(n => {
+                    const tr = n.getAttribute('transform') || '';
+                    const m = tr.match(/translate\\(([^,\\s]+)[,\\s]+([^)]+)\\)/);
+                    return { name: n.getAttribute('data-node-name'), x: m ? parseFloat(m[1]) : 0, y: m ? parseFloat(m[2]) : 0 };
+                });
+                let minDist = Infinity;
+                let minPair = null;
+                for (let i = 0; i < coords.length; i++) {
+                    for (let j = i + 1; j < coords.length; j++) {
+                        const dx = coords[i].x - coords[j].x;
+                        const dy = coords[i].y - coords[j].y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            minPair = [coords[i].name, coords[j].name];
+                        }
+                    }
+                }
+                return { count: coords.length, minDist, minPair };
+            }""")
+            print("100-device map layout check:", overlap_report)
+            assert overlap_report["count"] >= 100
+            assert overlap_report["minDist"] >= 70.0, f"Overlapping nodes or labels detected: {overlap_report}"
+
+            save_and_copy(page, "phase9_network_map_100_devices.png")
+            browser.close()
+    finally:
+        with httpx.Client(timeout=10.0) as client:
+            for did in created_ids:
+                client.delete(f"{BACKEND_URL}/api/devices/{did}", headers=hdrs)
+

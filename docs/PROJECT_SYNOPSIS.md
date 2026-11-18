@@ -3,7 +3,7 @@
 **Title**: NetGuardian — AI-Powered Digital Twin for Real-Time Network Security, Threat Detection, and Attack-Path Simulation  
 **Domain**: Cybersecurity, Artificial Intelligence, Graph Theory, Full-Stack Web Development  
 **Document Format**: Academic Project Proposal & Technical Synopsis  
-**Word Document Export**: [`NetGuardian_Project_Synopsis.docx`](file:///c:/Users/srini/OneDrive/Desktop/NetGuardian/NetGuardian_Project_Synopsis.docx)
+**Word Document Export**: [`NetGuardian_Project_Synopsis.docx`](../NetGuardian_Project_Synopsis.docx)
 
 ---
 
@@ -81,14 +81,15 @@ The concept of a 'Digital Twin' originates in aerospace and industrial manufactu
 $$\text{Health} = 100 - \left[ \sum(\text{Threat Penalties}) + \sum(\text{Device Penalties}) + \sum(\text{Anomaly Penalties}) \right]$$
 
 ### B. NetGuardian Simulated Path Risk Formula
-$$\text{PathRisk} = \min\left(100.0, \, R_{\text{src}} \times 0.3 + C_{\text{tgt}} \times 0.4 + \left(\frac{1}{\text{Hops}}\right) \times 20.0 + T_{\text{def}} \times 10.0\right)$$
+$$\text{Simulated Path Risk} = 0.30 \times R_{\text{source}} + 0.35 \times C_{\text{target}} + 0.15 \times H_{\text{proximity}} + 0.20 \times T_{\text{avg}}$$
+where $H_{\text{proximity}} = \max(0, 100 - 20 \times (\text{hops} - 1))$ and $T_{\text{avg}}$ is mean node trust along path $P$.
 
 ---
 
 ## 9. Testing, Verification & Performance Results
-* **Automated Pytest Coverage**: 10 / 10 automated test cases passed (100% success rate).
+* **Automated Pytest Coverage**: 130 active automated tests passed across 17 test modules (100% success rate).
 * **Graph Traversal Latency**: $< 15\text{ ms}$ execution time across multi-hop topologies.
-* **Machine Learning Inference**: $< 5\text{ ms}$ per 8-dimensional packet vector.
+* **Machine Learning Validation**: Isolation Forest achieves 94.9% precision, 67.6% recall, and 79.0% F1-score (0.45% false positive rate).
 * **Threat Detection Accuracy**: 100% detection rate on benchmark attack patterns.
 
 ---

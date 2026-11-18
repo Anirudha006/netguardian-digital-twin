@@ -15,9 +15,11 @@ function Section({ title, children }) {
 function Field({ label, hint, children }) {
   return (
     <div style={{ marginBottom: 16 }}>
-      <label className="ng-label">{label}</label>
-      {hint && <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: 6, marginTop: 2 }}>{hint}</p>}
-      {children}
+      <label className="ng-label" style={{ display: 'block' }}>
+        <span>{label}</span>
+        {hint && <span style={{ display: 'block', fontSize: '0.75rem', color: '#64748b', marginBottom: 6, marginTop: 2, fontWeight: 400 }}>{hint}</span>}
+        {children}
+      </label>
     </div>
   );
 }
@@ -396,6 +398,7 @@ export default function SettingsPage() {
         <Field label="System Operational Mode" hint="Simulation mode operates on synthetic metadata. Live mode captures real raw network packets passively on authorized networks.">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <select
+              aria-label="System operational mode"
               className="ng-select"
               disabled={!isAdmin}
               value={settings?.system_mode ?? 'SIMULATION'}
@@ -438,6 +441,75 @@ export default function SettingsPage() {
           }}>
             Status: {modelInfo?.status || 'READY'}
           </span>
+        </div>
+
+        {/* Standardized Features */}
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#334155', marginBottom: 6 }}>
+            Standardized Telemetry Features ({modelInfo?.features?.length ?? 'Not available'})
+          </div>
+          {modelInfo?.features && modelInfo.features.length > 0 ? (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {modelInfo.features.map(feat => (
+                <span key={feat} style={{
+                  fontSize: '0.6875rem',
+                  fontFamily: 'monospace',
+                  background: '#f1f5f9',
+                  color: '#334155',
+                  padding: '3px 8px',
+                  borderRadius: 6,
+                  border: '1px solid #e2e8f0'
+                }}>
+                  {feat}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Not available</div>
+          )}
+        </div>
+
+        {/* Validation Benchmarks */}
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#334155', marginBottom: 6 }}>
+            Validation Benchmarks (Synthetic Holdout)
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '8px 12px' }}>
+              <div style={{ fontSize: '0.675rem', color: '#64748b', fontWeight: 600 }}>Precision</div>
+              <div style={{ fontSize: '1.125rem', fontWeight: 800, color: '#0f172a' }}>
+                {modelInfo?.validation_metrics?.precision !== undefined ? `${(modelInfo.validation_metrics.precision * 100).toFixed(1)}%` : 'Not available'}
+              </div>
+            </div>
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '8px 12px' }}>
+              <div style={{ fontSize: '0.675rem', color: '#64748b', fontWeight: 600 }}>Recall</div>
+              <div style={{ fontSize: '1.125rem', fontWeight: 800, color: '#0f172a' }}>
+                {modelInfo?.validation_metrics?.recall !== undefined ? `${(modelInfo.validation_metrics.recall * 100).toFixed(1)}%` : 'Not available'}
+              </div>
+            </div>
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '8px 12px' }}>
+              <div style={{ fontSize: '0.675rem', color: '#64748b', fontWeight: 600 }}>F1-Score</div>
+              <div style={{ fontSize: '1.125rem', fontWeight: 800, color: '#0f172a' }}>
+                {modelInfo?.validation_metrics?.f1_score !== undefined ? `${(modelInfo.validation_metrics.f1_score * 100).toFixed(1)}%` : 'Not available'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Operational Limitations & Advisory Role */}
+        <div style={{ marginBottom: 12 }}>
+          <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#334155', marginBottom: 6 }}>
+            Operational Limitations & Advisory Role
+          </div>
+          {modelInfo?.limitations && modelInfo.limitations.length > 0 ? (
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.75rem', color: '#64748b', display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {modelInfo.limitations.map((lim, idx) => (
+                <li key={idx}>{lim}</li>
+              ))}
+            </ul>
+          ) : (
+            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Not available</div>
+          )}
         </div>
 
         <div style={{ fontSize: '0.75rem', color: '#64748b', fontStyle: 'italic', marginBottom: 12 }}>

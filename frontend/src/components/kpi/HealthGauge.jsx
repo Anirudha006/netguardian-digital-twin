@@ -2,10 +2,10 @@ import React from 'react';
 import { CheckCircle, AlertTriangle, XCircle, AlertCircle } from 'lucide-react';
 
 function getHealthStyle(score) {
-  if (score >= 80) return { label: 'HEALTHY', color: '#059669', bg: '#d1fae5', barColor: '#059669', Icon: CheckCircle };
-  if (score >= 60) return { label: 'NEEDS ATTENTION', color: '#d97706', bg: '#fef3c7', barColor: '#d97706', Icon: AlertTriangle };
-  if (score >= 40) return { label: 'AT RISK', color: '#f97316', bg: '#fff7ed', barColor: '#f97316', Icon: AlertCircle };
-  return { label: 'CRITICAL', color: '#dc2626', bg: '#fee2e2', barColor: '#dc2626', Icon: XCircle };
+  if (score >= 80) return { label: 'HEALTHY', color: '#047857', bg: '#d1fae5', barColor: '#047857', Icon: CheckCircle };
+  if (score >= 60) return { label: 'NEEDS ATTENTION', color: '#b45309', bg: '#fef3c7', barColor: '#b45309', Icon: AlertTriangle };
+  if (score >= 40) return { label: 'AT RISK', color: '#c2410c', bg: '#fff7ed', barColor: '#c2410c', Icon: AlertCircle };
+  return { label: 'CRITICAL', color: '#b91c1c', bg: '#fee2e2', barColor: '#b91c1c', Icon: XCircle };
 }
 
 export default function HealthGauge({ healthData }) {
@@ -26,7 +26,7 @@ export default function HealthGauge({ healthData }) {
       {/* Score number */}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 10 }}>
         <span style={{ fontSize: '3rem', fontWeight: 900, color: color, lineHeight: 1, letterSpacing: '-0.05em' }}>{score}</span>
-        <span style={{ fontSize: '1.125rem', fontWeight: 600, color: '#94a3b8' }}>/100</span>
+        <span style={{ fontSize: '1.125rem', fontWeight: 600, color: '#64748b' }}>/100</span>
       </div>
 
       {/* Bar */}
@@ -35,7 +35,7 @@ export default function HealthGauge({ healthData }) {
       </div>
 
       {/* Formula note */}
-      <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginBottom: factors.length ? 12 : 0, fontStyle: 'italic' }}>
+      <div style={{ fontSize: '0.7rem', color: '#64748b', marginBottom: factors.length ? 12 : 0, fontStyle: 'italic' }}>
         Score = 100 minus penalties for active threats, suspicious devices, and traffic anomalies.
         <span style={{ marginLeft: 4, fontStyle: 'normal', fontWeight: 600, color: '#64748b' }}>(NetGuardian proprietary, not an industry standard)</span>
       </div>
@@ -58,7 +58,7 @@ export default function HealthGauge({ healthData }) {
         </div>
       )}
 
-      <div style={{ marginTop: 10, fontSize: '0.7rem', color: '#94a3b8' }}>
+      <div style={{ marginTop: 10, fontSize: '0.7rem', color: '#475569' }}>
         <span className="tag-simulated">SIMULATED</span> data · Updated every 4 seconds
       </div>
     </div>

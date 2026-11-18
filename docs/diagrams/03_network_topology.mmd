@@ -1,0 +1,23 @@
+flowchart TD
+    WAN["Internet Gateway (WAN - Excluded from Internal What-If)"]
+    RTR["Router (192.168.1.1 - Gateway)"]
+    SW["Core Switch (192.168.1.2 - Managed L2/L3)"]
+    PC1["Lab-PC-01 (192.168.1.10)"]
+    PC2["Lab-PC-02 (192.168.1.11)"]
+    LAP["Faculty-Laptop (192.168.1.12)"]
+    CAM["IoT-Camera (192.168.1.15)"]
+    PRT["Office-Printer (192.168.1.16)"]
+    SRV["App-Server (192.168.1.20 - HIGH Criticality)"]
+    DB["Crown-Jewel Database (192.168.1.21 - CRITICAL)"]
+    ROGUE["Rogue-Laptop-99 (192.168.1.199 - Unregistered)"]
+
+    WAN <-->|"Structural"| RTR
+    RTR <-->|"Structural"| SW
+    SW <-->|"Structural"| PC1
+    SW <-->|"Structural"| PC2
+    SW <-->|"Structural"| LAP
+    SW <-->|"Structural"| CAM
+    SW <-->|"Structural"| PRT
+    SW <-->|"Structural"| SRV
+    SRV <-->|"Segmented DB Access"| DB
+    SW -.->|"Rogue Observed Join"| ROGUE

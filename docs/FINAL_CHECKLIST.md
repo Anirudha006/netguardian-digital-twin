@@ -1,0 +1,45 @@
+# NetGuardian Phase 10 — Final Verification Checklist (17-Step Flow + Deliverables)
+
+All evidence below reflects directly observed files and outputs from Phase 9 and Phase 10 verification runs (`docs/test_output_phase10.txt`, Playwright screenshots in `backend/tests/screenshots/`, fresh-clone check, and Vite build).
+
+---
+
+## Part A: End-to-End 17-Step Success Flow Evidence
+
+| Step | Stage | Automated / Visual Verification Evidence | Status |
+| :---: | :--- | :--- | :---: |
+| **1** | **Login (Auth & Cookies/JWT)** | `test_phase9_full_success_flow_17_steps`, `test_phase10_ui_polish_tablet_768px`, screenshot [`phase9_step_01_login.png`](../backend/tests/screenshots/phase9_step_01_login.png) | ✅ Verified |
+| **2** | **Dashboard Overview (100% Baseline Health)** | `test_case_1_normal_traffic_gives_no_alert`, [`phase9_step_02_dashboard.png`](../backend/tests/screenshots/phase9_step_02_dashboard.png), [`phase10_tablet_02_dashboard.png`](../backend/tests/screenshots/phase10_tablet_02_dashboard.png) | ✅ Verified |
+| **3** | **Topology / Network Map** | `test_phase9_network_map_100_devices`, [`phase9_step_03_topology.png`](../backend/tests/screenshots/phase9_step_03_topology.png), [`phase9_network_map_100_devices.png`](../backend/tests/screenshots/phase9_network_map_100_devices.png) | ✅ Verified |
+| **4** | **Traffic Simulation (Deterministic Pulse)** | `test_phase2.py`, [`phase9_step_04_traffic_simulation.png`](../backend/tests/screenshots/phase9_step_04_traffic_simulation.png) | ✅ Verified |
+| **5** | **Security Event Injection** | `test_phase3.py`, [`phase9_step_05_security_event.png`](../backend/tests/screenshots/phase9_step_05_security_event.png) | ✅ Verified |
+| **6** | **Rule Engine Detection** | `test_case_3_port_scan_gives_high_alert`, `test_rule_pipeline_window_evaluation`, [`phase9_step_06_rule_detection.png`](../backend/tests/screenshots/phase9_step_06_rule_detection.png) | ✅ Verified |
+| **7** | **AI Anomaly Scoring & Explainability** | `test_phase4.py` (11/11 passed), [`phase9_step_07_ai_anomaly.png`](../backend/tests/screenshots/phase9_step_07_ai_anomaly.png) | ✅ Verified |
+| **8** | **Alert Triage & Lifecycle Status** | `test_phase3.py` (10/10 passed), [`phase9_step_08_alert.png`](../backend/tests/screenshots/phase9_step_08_alert.png) | ✅ Verified |
+| **9** | **Digital Twin Synchronization Update** | `test_phase5.py` (9/9 passed), [`phase9_step_09_twin_update.png`](../backend/tests/screenshots/phase9_step_09_twin_update.png) | ✅ Verified |
+| **10** | **Select Suspicious Device & Breakdown** | `DeviceDrawer` factor breakdown verified, [`phase9_step_10_select_suspicious_device.png`](../backend/tests/screenshots/phase9_step_10_select_suspicious_device.png) | ✅ Verified |
+| **11** | **Open What-If Simulation Studio** | `test_phase6.py` (9/9 passed), [`phase9_step_11_what_if.png`](../backend/tests/screenshots/phase9_step_11_what_if.png) | ✅ Verified |
+| **12** | **Attack Path Traversal (`HYPOTHETICAL`)** | `test_case_6_what_if_on_compromised_device_generates_attack_path`, [`phase9_step_12_attack_path.png`](../backend/tests/screenshots/phase9_step_12_attack_path.png) | ✅ Verified |
+| **13** | **Weighted Path Risk Breakdown** | `test_methodology_matches_code_constants` (`0.30/0.35/0.15/0.20`), [`phase9_step_13_risk_analysis.png`](../backend/tests/screenshots/phase9_step_13_risk_analysis.png) | ✅ Verified |
+| **14** | **Defensive Recommendations** | Control recommendations verified in UI + report summaries, [`phase9_step_14_recommendation.png`](../backend/tests/screenshots/phase9_step_14_recommendation.png) | ✅ Verified |
+| **15** | **Simulated Isolation Execution** | `test_case_7_simulated_isolation_interrupts_path` (`0` reachable targets), [`phase9_step_15_simulated_isolation.png`](../backend/tests/screenshots/phase9_step_15_simulated_isolation.png) | ✅ Verified |
+| **16** | **Digital Twin Updated (`ISOLATED` / `90%` Health)** | `test_acceptance_check_6_demo_end_state_and_rogue_status`, [`phase9_step_16_twin_updated.png`](../backend/tests/screenshots/phase9_step_16_twin_updated.png) | ✅ Verified |
+| **17** | **11-Section Security Report & PDF Export** | `test_phase8.py` (9/9 passed), [`docs/sample_report.pdf`](sample_report.pdf), [`phase9_step_17_report.png`](../backend/tests/screenshots/phase9_step_17_report.png) | ✅ Verified |
+
+---
+
+## Part B: Phase 10 Engineering & Documentation Deliverables
+
+| Deliverable | Evidence & Status |
+| :--- | :--- |
+| **Light-Theme Only & 768px Tablet Layout** | `frontend/index.html` (`bg-slate-50`), `styles/index.css` (`:focus-visible`, responsive grids), `test_phase10_ui_polish_tablet_768px` PASSED across all 11 views (`phase10_tablet_*.png`) |
+| **"What does this mean?" Tooltips & In-App Help** | `InfoTooltip.jsx`, `HelpPage.jsx` with prominent `Start Demo`, verified click & modal launch in `test_phase10_playwright.py` |
+| **OpenAPI 3.1 + `docs/API.md`** | 57 endpoints with `ErrorResponse` schemas & RBAC/CSRF matrix generated by `scripts/generate_api_docs.py`; `test_openapi_and_api_docs_complete` PASSED |
+| **Methodology & Code Constants Parity** | Fixed stale `-20.0` / `0.94` / dynamic boost text in `docs/METHODOLOGY.md`; `test_methodology_matches_code_constants` PASSED |
+| **Complete 22-Section `README.md`** | Windows & Linux setup, `DEMO ONLY` credentials, Simulation/Live/AI/Twin/What-If/Limitations/Future Scope/Troubleshooting, zero personal paths |
+| **Deployment Plan & Role Use Cases** | `docs/DEPLOYMENT_PLAN.md` (SPAN mirror, zero-payload, optional Raspberry Pi) & `docs/USE_CASES.md` (8 Admin + 5 Analyst flows) |
+| **11 Rendered Diagrams (`.mmd`, `.svg`, `.png`)** | `docs/diagrams/01_system_architecture` .. `11_deployment` generated via `scripts/render_diagrams.py` |
+| **14-Chapter College Report (`docs/report/`)** | `01_introduction.md` .. `14_conclusion.md` + `docs/report/README.md` using strictly measured evidence |
+| **42-Question Viva Guide & 5-Min Pitch Script** | `docs/VIVA_QUESTIONS.md` (42 Q&As) & `docs/5_MINUTE_PITCH_GUIDE.md` aligned to exact demo numbers (`100.0% -> 57.5% -> 27.5% -> 19.5% -> 90.0%`, `80.25 -> 0.0`) |
+| **Fresh Clone, Frontend Build & Full Test Suite** | Git clone verified (`SEED_OK`, `Steps 1..12 == 200`, `Reset == 200`); `vite build` clean; Full test suite: **130/130 active tests passing across 17 test modules** with `conftest.py` DB isolation and zero ignore flags; `netguardian.db` hashes unchanged |
+| **No Commit / No Push Policy** | Working tree uncommitted; zero remote pushes performed |

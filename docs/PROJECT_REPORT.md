@@ -235,19 +235,20 @@ Results: **10 out of 10 test suites passed (100% pass rate)**.
 
 ### 11.1 Functional Evaluation
 The 12-step demonstration scenario was thoroughly tested:
-1. Baseline initialization: 10 devices active, 100% Network Health.
+1. Baseline initialization: 12 devices active, 100.0% Network Health.
 2. Introduction of rogue device (`Rogue-Laptop-99` at `192.168.1.199`).
-3. Port reconnaissance triggered: RULE-01 and Isolation Forest flagged the scan within 200 ms.
-4. Health score adjusted dynamically from 100% to 62% (ELEVATED_RISK).
+3. Port reconnaissance triggered: RULE-02 and Isolation Forest flagged the scan.
+4. Health score adjusted dynamically from 100.0% to 57.5% (Step 4), 27.5% (Step 5), and 19.5% (Step 7, CRITICAL).
 5. What-If Studio successfully traversed the path:
-   $$\text{Rogue-Laptop-99} \longrightarrow \text{Core-Switch-01} \longrightarrow \text{App-Server} \longrightarrow \text{Crown-Jewel-DB}$$
-   Calculating a Simulated Path Risk of **84.0 / 100** (CRITICAL).
-6. Simulated Isolation severed all connections, dropping reachability from 8 to 0 and restoring network health.
+   $$\text{Rogue-Laptop-99} \longrightarrow \text{Switch} \longrightarrow \text{Server} \longrightarrow \text{Database}$$
+   Calculating a Simulated Path Risk of **80.25 / 100** (CRITICAL).
+6. Simulated Isolation severed virtual graph connections, dropping reachability from 11 to 0 and recovering network health to 90.0% ("Risk reduced").
 
 ### 11.2 Performance Metrics
 - **API Response Latency**: $< 25$ ms for graph traversal and risk computation.
-- **Inference Time**: $< 5$ ms for 8-feature Isolation Forest scoring.
-- **Frontend Build Size**: 655 kB bundle rendered at 60 FPS in standard browsers.
+- **Inference Time**: $< 5$ ms for 8-feature Isolation Forest scoring (94.9% precision, 67.6% recall, 79.0% F1).
+- **Automated Test Coverage**: 130 active automated tests passing across 17 test modules.
+- **Frontend Performance**: All views rendered under 500 ms with zero axe-core accessibility violations.
 
 ---
 
@@ -255,9 +256,9 @@ The 12-step demonstration scenario was thoroughly tested:
 
 In compliance with technical rigor and honesty:
 1. **Encrypted Traffic Payloads**: NetGuardian relies on passive network metadata (IP, port, bytes, duration, packet count) and does not perform deep packet payload decryption (TLS/SSL).
-2. **Raw Socket OS Permissions**: Passive live sniffing (Mode B) requires administrator/root privileges and Npcap/WinPcap drivers on Windows. When unavailable, the system safely falls back to Simulation Mode (Mode A).
-3. **Synthetic Training Baseline**: The default Isolation Forest model is pre-trained on synthetic enterprise distributions. Real production deployment requires fine-tuning against organizational network baselines.
-4. **Defensive Simulation Boundaries**: The system does not execute destructive automated real-world port shutdowns unless integrated with managed switch APIs.
+2. **Raw Socket OS Permissions**: Passive live sniffing requires administrator/root privileges and Npcap drivers on Windows. When unavailable, the system safely falls back to Simulation Mode.
+3. **Synthetic Training Baseline & 67.6% Recall Tradeoff**: The default Isolation Forest model is pre-trained on a synthetic corpus, yielding 94.9% precision with 67.6% recall (81 false negatives on subtle anomalies) to prevent analyst alert fatigue; Layer 1 deterministic rules are essential for full threat coverage.
+4. **Defensive Simulation Boundaries**: Simulated isolation modifies only the Digital Twin graph and database flags without issuing physical switch configuration commands.
 
 ---
 

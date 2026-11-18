@@ -1,0 +1,274 @@
+{
+  "reset_before": {
+    "result": {
+      "status": "SUCCESS",
+      "message": "Demo reset complete. Simulated devices, traffic, alerts, and attack paths restored to baseline.",
+      "current_step": 0,
+      "devices_count": 12,
+      "alerts_count": 0,
+      "health_status": "HEALTHY",
+      "health_score": 100.0,
+      "digital_twin_state": "SYNCHRONIZED"
+    },
+    "network_health": 100.0,
+    "path_risk": 0.0,
+    "reached_targets": 0
+  },
+  "steps": [
+    {
+      "step_number": 1,
+      "title": "Create Network Baseline",
+      "action": "View network inventory and synchronized topology.",
+      "affected_device": "None (Baseline)",
+      "health_score": 100.0,
+      "path_risk": 0.0,
+      "reached_targets": 0,
+      "raw_response": {
+        "step_number": 1,
+        "title": "Create Network Baseline",
+        "target_page": "devices",
+        "description": "12-device baseline network synchronized in Digital Twin. All systems online, health at 100% (HEALTHY), zero security alerts.",
+        "narration": "12-device baseline network synchronized in Digital Twin. All systems online, health at 100% (HEALTHY), zero security alerts.",
+        "action": "View network inventory and synchronized topology.",
+        "affected_device": "None (Baseline)",
+        "digital_twin_state": "SYNCHRONIZED",
+        "next_step": 2
+      }
+    },
+    {
+      "step_number": 2,
+      "title": "Normal Traffic Emitted",
+      "action": "Observe traffic stream and verified 100% network health.",
+      "affected_device": "None (Baseline)",
+      "health_score": 100.0,
+      "path_risk": 0.0,
+      "reached_targets": 0,
+      "raw_response": {
+        "step_number": 2,
+        "title": "Normal Traffic Emitted",
+        "target_page": "traffic",
+        "description": "Background benign flows active between workstations, server, and printer. Zero security anomalies or alerts triggered.",
+        "narration": "Background benign flows active between workstations, server, and printer. Zero security anomalies or alerts triggered.",
+        "action": "Observe traffic stream and verified 100% network health.",
+        "affected_device": "None (Baseline)",
+        "digital_twin_state": "SYNCHRONIZED",
+        "next_step": 3
+      }
+    },
+    {
+      "step_number": 3,
+      "title": "Unknown Device Joins Network",
+      "action": "Device inventory tags host as OBSERVED and unregistered.",
+      "affected_device": "Rogue-Laptop-99",
+      "health_score": 100.0,
+      "path_risk": 0.0,
+      "reached_targets": 0,
+      "raw_response": {
+        "step_number": 3,
+        "title": "Unknown Device Joins Network",
+        "target_page": "devices",
+        "description": "An unauthorized rogue laptop (Rogue-Laptop at 192.168.1.199) connects to the Switch without IT registration.",
+        "narration": "An unauthorized rogue laptop (Rogue-Laptop at 192.168.1.199) connects to the Switch without IT registration.",
+        "action": "Device inventory tags host as OBSERVED and unregistered.",
+        "affected_device": "Rogue-Laptop-99",
+        "digital_twin_state": "SYNCHRONIZED",
+        "next_step": 4
+      }
+    },
+    {
+      "step_number": 4,
+      "title": "Suspicious Behavior Injected",
+      "action": "Simulated multi-port reconnaissance emitted.",
+      "affected_device": "Rogue-Laptop-99",
+      "health_score": 57.5,
+      "path_risk": 0.0,
+      "reached_targets": 0,
+      "raw_response": {
+        "step_number": 4,
+        "title": "Suspicious Behavior Injected",
+        "target_page": "threats",
+        "description": "Rogue-Laptop rapidly probes 17 sensitive service ports across the subnet, seeking vulnerable entry points.",
+        "narration": "Rogue-Laptop rapidly probes 17 sensitive service ports across the subnet, seeking vulnerable entry points.",
+        "action": "Simulated multi-port reconnaissance emitted.",
+        "affected_device": "Rogue-Laptop-99",
+        "digital_twin_state": "SYNCHRONIZED",
+        "next_step": 5
+      }
+    },
+    {
+      "step_number": 5,
+      "title": "Rule Engine Detects Threat",
+      "action": "High-severity alert created and logged.",
+      "affected_device": "Rogue-Laptop-99",
+      "health_score": 27.5,
+      "path_risk": 0.0,
+      "reached_targets": 0,
+      "raw_response": {
+        "step_number": 5,
+        "title": "Rule Engine Detects Threat",
+        "target_page": "threats",
+        "description": "Rule RULE-02 triggers: Rapid port-scanning reconnaissance detected (17 unique destination ports in window > 15 threshold). High-severity alert logged.",
+        "narration": "Rule RULE-02 triggers: Rapid port-scanning reconnaissance detected (17 unique destination ports in window > 15 threshold). High-severity alert logged.",
+        "action": "High-severity alert created and logged.",
+        "affected_device": "Rogue-Laptop-99",
+        "digital_twin_state": "SYNCHRONIZED",
+        "next_step": 6
+      }
+    },
+    {
+      "step_number": 6,
+      "title": "AI Flags Behavioral Anomaly",
+      "action": "Explainable AI displays feature-derived anomaly factors.",
+      "affected_device": "Rogue-Laptop-99",
+      "health_score": 27.5,
+      "path_risk": 0.0,
+      "reached_targets": 0,
+      "raw_response": {
+        "step_number": 6,
+        "title": "AI Flags Behavioral Anomaly",
+        "target_page": "threats",
+        "description": "Isolation Forest evaluates traffic telemetry: scores 0.88 (ANOMALOUS) with High confidence. Why flagged: Probed 17 unique ports (Threshold: 3), 8.5x traffic surge.",
+        "narration": "Isolation Forest evaluates traffic telemetry: scores 0.88 (ANOMALOUS) with High confidence. Why flagged: Probed 17 unique ports (Threshold: 3), 8.5x traffic surge.",
+        "action": "Explainable AI displays feature-derived anomaly factors.",
+        "affected_device": "Rogue-Laptop-99",
+        "digital_twin_state": "SYNCHRONIZED",
+        "next_step": 7
+      }
+    },
+    {
+      "step_number": 7,
+      "title": "Dashboard Alerts Operator",
+      "action": "Inspect operator guidance card and open threat details.",
+      "affected_device": "Rogue-Laptop-99",
+      "health_score": 19.5,
+      "path_risk": 0.0,
+      "reached_targets": 0,
+      "raw_response": {
+        "step_number": 7,
+        "title": "Dashboard Alerts Operator",
+        "target_page": "dashboard",
+        "description": "Network Health Score drops to 19.5% (CRITICAL). Dashboard highlights open threat in 'Needs Attention' with direct triage recommendation.",
+        "narration": "Network Health Score drops to 19.5% (CRITICAL). Dashboard highlights open threat in 'Needs Attention' with direct triage recommendation.",
+        "action": "Inspect operator guidance card and open threat details.",
+        "affected_device": "Rogue-Laptop-99",
+        "digital_twin_state": "SYNCHRONIZED",
+        "next_step": 8
+      }
+    },
+    {
+      "step_number": 8,
+      "title": "Digital Twin Highlights Node",
+      "action": "Inspect device risk factor breakdown in twin drawer.",
+      "affected_device": "Rogue-Laptop-99",
+      "health_score": 19.5,
+      "path_risk": 0.0,
+      "reached_targets": 0,
+      "raw_response": {
+        "step_number": 8,
+        "title": "Digital Twin Highlights Node",
+        "target_page": "digital-twin",
+        "description": "Digital Twin flags Rogue-Laptop with amber pulsing status and elevated risk score. Explainable factor breakdown shows Active Threat +25 pts.",
+        "narration": "Digital Twin flags Rogue-Laptop with amber pulsing status and elevated risk score. Explainable factor breakdown shows Active Threat +25 pts.",
+        "action": "Inspect device risk factor breakdown in twin drawer.",
+        "affected_device": "Rogue-Laptop-99",
+        "digital_twin_state": "SYNCHRONIZED",
+        "next_step": 9
+      }
+    },
+    {
+      "step_number": 9,
+      "title": "Open What-If Attack Simulation",
+      "action": "Select Rogue-Laptop in What-If Studio.",
+      "affected_device": "Rogue-Laptop-99",
+      "health_score": 19.5,
+      "path_risk": 80.25,
+      "reached_targets": 1,
+      "raw_response": {
+        "step_number": 9,
+        "title": "Open What-If Attack Simulation",
+        "target_page": "what-if",
+        "description": "Security operator initiates non-destructive What-If query: 'What could happen if Rogue-Laptop is fully compromised?'",
+        "narration": "Security operator initiates non-destructive What-If query: 'What could happen if Rogue-Laptop is fully compromised?'",
+        "action": "Select Rogue-Laptop in What-If Studio.",
+        "affected_device": "Rogue-Laptop-99",
+        "digital_twin_state": "SYNCHRONIZED",
+        "next_step": 10
+      }
+    },
+    {
+      "step_number": 10,
+      "title": "Calculate Attack Paths",
+      "action": "Inspect attack path steps and mathematical formula breakdown.",
+      "affected_device": "Rogue-Laptop-99",
+      "health_score": 19.5,
+      "path_risk": 80.25,
+      "reached_targets": 1,
+      "raw_response": {
+        "step_number": 10,
+        "title": "Calculate Attack Paths",
+        "target_page": "what-if",
+        "description": "Digital Twin traverses structural graph: traces lateral path Rogue-Laptop \u2192 Switch \u2192 Server \u2192 Database (3 hops). Critical target reached = YES, Path Risk = 80.25 (CRITICAL).",
+        "narration": "Digital Twin traverses structural graph: traces lateral path Rogue-Laptop \u2192 Switch \u2192 Server \u2192 Database (3 hops). Critical target reached = YES, Path Risk = 80.25 (CRITICAL).",
+        "action": "Inspect attack path steps and mathematical formula breakdown.",
+        "affected_device": "Rogue-Laptop-99",
+        "digital_twin_state": "SYNCHRONIZED",
+        "next_step": 11
+      }
+    },
+    {
+      "step_number": 11,
+      "title": "Simulate Network Isolation",
+      "action": "Trigger Simulated Isolation.",
+      "affected_device": "Rogue-Laptop-99",
+      "health_score": 90.0,
+      "path_risk": 0.0,
+      "reached_targets": 0,
+      "raw_response": {
+        "step_number": 11,
+        "title": "Simulate Network Isolation",
+        "target_page": "what-if",
+        "description": "Operator executes simulated containment. Digital Twin severs graph edges, silencing rogue traffic without physical network disruption.",
+        "narration": "Operator executes simulated containment. Digital Twin severs graph edges, silencing rogue traffic without physical network disruption.",
+        "action": "Trigger Simulated Isolation.",
+        "affected_device": "Rogue-Laptop-99",
+        "digital_twin_state": "SYNCHRONIZED",
+        "next_step": 12
+      }
+    },
+    {
+      "step_number": 12,
+      "title": "Path Interrupted & Risk Reduced",
+      "action": "Review Before vs After comparison and final report readiness.",
+      "affected_device": "Rogue-Laptop-99",
+      "health_score": 90.0,
+      "path_risk": 0.0,
+      "reached_targets": 0,
+      "raw_response": {
+        "step_number": 12,
+        "title": "Path Interrupted & Risk Reduced",
+        "target_page": "what-if",
+        "description": "Attack path severed: reachable systems reduced from 11 to 0. Simulated Path Risk drops from 80.25 to 0.0. Rogue-Laptop remains ISOLATED (risk reduced to 10.0, network health improved to 90.0%). Incident contained; physical removal required to return to 100% baseline.",
+        "narration": "Attack path severed: reachable systems reduced from 11 to 0. Simulated Path Risk drops from 80.25 to 0.0. Rogue-Laptop remains ISOLATED (risk reduced to 10.0, network health improved to 90.0%). Incident contained; physical removal required to return to 100% baseline.",
+        "action": "Review Before vs After comparison and final report readiness.",
+        "affected_device": "Rogue-Laptop-99",
+        "digital_twin_state": "SYNCHRONIZED",
+        "next_step": null
+      }
+    }
+  ],
+  "reset_after": {
+    "result": {
+      "status": "SUCCESS",
+      "message": "Demo reset complete. Simulated devices, traffic, alerts, and attack paths restored to baseline.",
+      "current_step": 0,
+      "devices_count": 12,
+      "alerts_count": 0,
+      "health_status": "HEALTHY",
+      "health_score": 100.0,
+      "digital_twin_state": "SYNCHRONIZED"
+    },
+    "network_health": 100.0,
+    "path_risk": 0.0,
+    "reached_targets": 0
+  }
+}

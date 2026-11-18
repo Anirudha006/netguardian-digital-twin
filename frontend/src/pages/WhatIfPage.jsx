@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { RefreshCw, Crosshair, Shield, CheckCircle, AlertTriangle, Info, Clock, ArrowRight } from 'lucide-react';
 import { api } from '../services/api';
 import TopologyGraph from '../components/topology/TopologyGraph';
+import InfoTooltip from '../components/common/InfoTooltip';
 
 function RiskLevelBadge({ score, level }) {
   const lvl = level || (score >= 80 ? 'CRITICAL' : score >= 55 ? 'HIGH' : score >= 30 ? 'MEDIUM' : 'LOW');
@@ -125,6 +126,7 @@ export default function WhatIfPage({ initialDevice }) {
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
             What-If Attack Simulation Engine
           </h1>
+          <InfoTooltip term="what_if" />
           <span className="tag-hypothetical">HYPOTHETICAL</span>
           <span className="tag-simulated">SIMULATED DATA</span>
         </div>
@@ -144,7 +146,7 @@ export default function WhatIfPage({ initialDevice }) {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: 20, alignItems: 'start' }}>
+      <div className="whatif-grid">
         {/* LEFT COLUMN: Controls & Device Picker */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Target Device Selector Card */}
@@ -156,6 +158,7 @@ export default function WhatIfPage({ initialDevice }) {
               Choose which device to hypothetically compromise:
             </p>
             <select
+              aria-label="Select device to hypothetically compromise"
               className="ng-select"
               style={{ marginBottom: 12 }}
               value={selectedDevice?.id || selectedDevice?.device_id || ''}
@@ -248,7 +251,7 @@ export default function WhatIfPage({ initialDevice }) {
               <Clock size={14} color="#64748b" /> Simulation History ({historyRuns.length})
             </div>
             {historyRuns.length === 0 ? (
-              <div style={{ fontSize: '0.75rem', color: '#94a3b8', textAlign: 'center', padding: '12px 0' }}>No past runs recorded.</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b', textAlign: 'center', padding: '12px 0' }}>No past runs recorded.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 220, overflowY: 'auto' }}>
                 {historyRuns.slice(0, 8).map(run => (
@@ -482,7 +485,7 @@ export default function WhatIfPage({ initialDevice }) {
                   <span style={{ fontSize: '2.5rem', fontWeight: 900, color: pathScore >= 80 ? '#dc2626' : pathScore >= 55 ? '#f97316' : pathScore >= 30 ? '#d97706' : '#059669' }}>
                     {pathScore}
                   </span>
-                  <span style={{ color: '#94a3b8', fontSize: '1rem', fontWeight: 600 }}>/100</span>
+                  <span style={{ color: '#64748b', fontSize: '1rem', fontWeight: 600 }}>/100</span>
                   <span style={{ marginLeft: 8, fontSize: '0.75rem', color: '#64748b', fontStyle: 'italic' }}>
                     (Defensive simulation estimate — not a certified industry score)
                   </span>
@@ -503,7 +506,7 @@ export default function WhatIfPage({ initialDevice }) {
                       <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
                         {result.breakdown?.source_risk?.points ?? (result.score_breakdown?.['Source Risk'] ?? 0)}
                       </div>
-                      <div style={{ fontSize: '0.65rem', color: '#94a3b8' }}>Val: {result.breakdown?.source_risk?.value ?? 0}</div>
+                      <div style={{ fontSize: '0.65rem', color: '#64748b' }}>Val: {result.breakdown?.source_risk?.value ?? 0}</div>
                     </div>
 
                     <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 6px' }}>
@@ -511,7 +514,7 @@ export default function WhatIfPage({ initialDevice }) {
                       <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
                         {result.breakdown?.target_criticality?.points ?? (result.score_breakdown?.['Target Criticality'] ?? 0)}
                       </div>
-                      <div style={{ fontSize: '0.65rem', color: '#94a3b8' }}>Val: {result.breakdown?.target_criticality?.value ?? 0}</div>
+                      <div style={{ fontSize: '0.65rem', color: '#64748b' }}>Val: {result.breakdown?.target_criticality?.value ?? 0}</div>
                     </div>
 
                     <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 6px' }}>
@@ -519,7 +522,7 @@ export default function WhatIfPage({ initialDevice }) {
                       <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
                         {result.breakdown?.hop_factor?.points ?? (result.score_breakdown?.['Hops'] ?? 0)}
                       </div>
-                      <div style={{ fontSize: '0.65rem', color: '#94a3b8' }}>Factor: {result.breakdown?.hop_factor?.value ?? 0}</div>
+                      <div style={{ fontSize: '0.65rem', color: '#64748b' }}>Factor: {result.breakdown?.hop_factor?.value ?? 0}</div>
                     </div>
 
                     <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 6px' }}>
@@ -527,7 +530,7 @@ export default function WhatIfPage({ initialDevice }) {
                       <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
                         {result.breakdown?.path_trust?.points ?? (result.score_breakdown?.['Trust'] ?? 0)}
                       </div>
-                      <div style={{ fontSize: '0.65rem', color: '#94a3b8' }}>Avg: {result.breakdown?.path_trust?.average_trust ?? 0}</div>
+                      <div style={{ fontSize: '0.65rem', color: '#64748b' }}>Avg: {result.breakdown?.path_trust?.average_trust ?? 0}</div>
                     </div>
                   </div>
                 </div>

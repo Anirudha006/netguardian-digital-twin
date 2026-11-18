@@ -86,6 +86,7 @@ export default function Navbar({
     { id: 'reports',      label: 'Reports',        icon: FileText },
     { id: 'settings',     label: 'Settings',       icon: Settings },
     { id: 'profile',      label: 'Profile',        icon: User },
+    { id: 'help',         label: 'Help',           icon: HelpCircle },
   ];
 
   // One notification per new event, avoiding spam

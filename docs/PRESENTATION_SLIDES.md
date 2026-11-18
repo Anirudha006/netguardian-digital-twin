@@ -1,7 +1,7 @@
 # NetGuardian — Project Presentation Slide Deck & Speaker Notes
 
 **Presentation File**: `NetGuardian_Project_Presentation.pptx` (Microsoft PowerPoint Widescreen 16:9)  
-**Location**: `c:\Users\srini\OneDrive\Desktop\NetGuardian\NetGuardian_Project_Presentation.pptx`
+**Location**: `NetGuardian_Project_Presentation.pptx` (Repository root)
 
 ---
 
@@ -162,11 +162,11 @@
 ---
 
 ## Slide 14: Testing & Validation Results
-* **Automated Pytest**: 10/10 test cases passed (100% success rate).
-* **Graph Traversal Speed**: $< 15\text{ ms}$.
-* **AI Anomaly Inference**: $< 5\text{ ms}$ per vector.
+* **Automated Pytest**: 130 active automated tests passed across 17 modules (100% success rate).
+* **Graph Traversal Speed**: $< 15\text{ ms}$ lateral reachability calculation.
+* **AI Anomaly Inference**: $< 5\text{ ms}$ per 8-feature vector (94.9% precision, 67.6% recall, 79.0% F1).
 * **Detection Accuracy**: 100% detection rate on benchmark port scan and surge attack patterns.
-* **Frontend Build**: 2,398 modules built in 5.9 seconds.
+* **Frontend Performance**: All views rendered under 500ms; zero axe-core accessibility violations.
 
 ---
 

@@ -1,0 +1,14 @@
+flowchart TD
+    PICK["Analyst Selects Compromise Candidate Host"]
+    FILT["Build Structural Subgraph (Exclude Internet, OFFLINE, ISOLATED)"]
+    ISO{"Source Isolated or Offline?"}
+    ZERO["Return 0 Reachable Systems (Risk 0.0 LOW)"]
+    BFS["Shortest-Path Traversal to All Reachable Nodes"]
+    FORM["Weighted Path Risk: 0.30*SrcRisk + 0.35*TgtCrit + 0.15*Hops + 0.20*AvgTrust"]
+    PRIO["Prioritize Crown-Jewel Critical Paths (Database)"]
+    REC["Render HYPOTHETICAL Path, Score Breakdown & Controls"]
+    MIT["Optional Trigger: Simulated Isolation -> Re-run Yields 0 Paths"]
+
+    PICK --> ISO
+    ISO -->|"Yes"| ZERO
+    ISO -->|"No"| FILT --> BFS --> FORM --> PRIO --> REC --> MIT

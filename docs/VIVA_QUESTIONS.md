@@ -1,203 +1,166 @@
-# NetGuardian — Comprehensive Viva Voce & Defense Guide
+# NetGuardian — Comprehensive Viva Voce & Defense Guide (42 Questions)
 
-This guide prepares students and developers to confidently answer questions during project reviews, viva examinations, and technical presentations.
-
----
-
-## Section 1: Conceptual & Architectural Questions
-
-### Q1: What is NetGuardian, and what is the core innovation of the project?
-**Answer**:  
-NetGuardian is an **AI-Powered Digital Twin platform for Network Security**. The primary innovation is the convergence of:
-1. **Network Monitoring & Telemetry** (real-time/simulated packet flows),
-2. **Dual-Layer Threat Detection** (deterministic heuristics + Machine Learning anomaly scoring),
-3. **Graph-Based Digital Twin** (NetworkX in-memory synchronized topology), and
-4. **Safe "What-If" Attack-Path Simulation & Defensive Isolation**.  
-Traditional tools (like Wireshark or tcpdump) merely log raw packets. NetGuardian models the network as an active graph, identifies critical assets, calculates multi-hop lateral attack paths, and allows administrators to test simulated isolation without attacking or disrupting real systems.
+Prepared for academic project defense, technical viva examinations, and security architecture reviews. Every technical metric, formula, and limitation below matches the verified implementation.
 
 ---
 
-### Q2: What is a "Digital Twin" in the context of cybersecurity? How is it different from a static diagram?
-**Answer**:  
-A Digital Twin is a software-based, virtual representation of a physical or logical system that is kept in synchronization with the actual system's state.  
-- A **static diagram** (like a Visio drawing) is fixed and decoupled from real-time events.
-- A **Digital Twin** continuously reflects dynamic node operational statuses (Online, Suspicious, Compromised, Isolated), risk scores, traffic volumes, and active communication edges. Furthermore, it allows administrators to execute **hypothetical simulations** ("What if PC-04 is infected?") directly on the graph model.
+## Section 1: Concepts, Problem & System Architecture (Q1–Q7)
+
+### Q1: What is NetGuardian, and what core problem does it solve?
+**Answer:** NetGuardian is an **AI-powered defensive Cybersecurity Digital Twin & Telemetry Analytics Platform**. Traditional monitors list flat IP alerts without revealing whether a compromised workstation sits two or three structural hops away from a Crown-Jewel Database, output unexplained outlier scores, and offer no safe sandbox to verify isolation impact. NetGuardian combines passive metadata telemetry, 6 deterministic rules, role-based Isolation Forest scoring with plain-language multipliers, a synchronized `NetworkX` Digital Twin, and hypothetical What-If blast-radius simulation.
+
+### Q2: How is a Cybersecurity Digital Twin different from a static network diagram?
+**Answer:** A static diagram (like Visio or draw.io) never updates when network state changes. NetGuardian's Digital Twin (`backend/app/digital_twin/twin_engine.py`) is an active in-memory graph $G=(V,E)$ bidirectionally synchronized with SQLite, storing live operational status (`ONLINE`, `SUSPICIOUS`, `COMPROMISED`, `ISOLATED`, `OFFLINE`), non-circular risk/trust scores, registration status, and two distinct edge types (`structural` vs `observed`). `check_sync_status()` continuously verifies parity between DB and graph (`SYNCHRONIZED` / `OUT OF SYNC`).
+
+### Q3: Why is NetGuardian strictly defensive, with zero offensive payloads?
+**Answer:** Safety and ethical design are core constraints. NetGuardian never sends exploit packets, brute-force logins, or denial-of-service floods. Attack-path analysis runs deterministically over structural edges in memory (`HYPOTHETICAL`), making it safe to run on laptops and academic laboratories.
+
+### Q4: Why did you choose FastAPI + React + NetworkX + Scikit-learn?
+**Answer:** FastAPI provides async ASGI performance, Pydantic v2 input/output validation, and OpenAPI 3.1 schema generation (`/docs`, `docs/API.md`). Python allows direct in-process integration with `NetworkX` graph traversal and `scikit-learn` `IsolationForest` inference without serialization overhead across language boundaries. React 18 + Vite delivers a fast, light-themed operational console (`>= 768px` tablet responsive).
+
+### Q5: Why enforce a strict Light Theme rather than a "dark hacker" dashboard?
+**Answer:** Security operations tools are used continuously by analysts and instructors across projectors and tablets. White/slate surfaces (`#f8fafc`, `#ffffff`), crisp dark typography (`#0f172a`), semantic severity badges, axis units, patterns, and `Show as table` toggles maximize readability and WCAG accessibility.
+
+### Q6: What are the four explicit provenance tags used across telemetry and UI?
+**Answer:**
+1. `SIMULATED` — deterministically synthesized background traffic or lab devices.
+2. `OBSERVED` — flows or unregistered hosts originating from passive packet inspection / observed injection.
+3. `DETECTED` — security alerts raised by Layer 1 rules or Layer 2 Isolation Forest.
+4. `HYPOTHETICAL` — non-destructive What-If lateral attack paths and simulated isolation states.
+
+### Q7: How does NetGuardian prevent `SIMULATED` test traffic from contaminating `OBSERVED` monitoring reports?
+**Answer:** Both `traffic_records.data_source` and `devices.device_source` store origin metadata explicitly (`SIMULATED` vs `OBSERVED`). Analytics and Reports expose a global filter (`All`, `Simulated`, `Observed`) enforced server-side in SQL `WHERE` clauses, and reports display prominent banners disclosing source composition.
 
 ---
 
-### Q3: Why is NetGuardian built as a purely defensive tool?
-**Answer**:  
-Safety and educational ethics are central to the project. NetGuardian strictly avoids deploying real exploits, malware, brute-force credential stuffing tools, or packet flooding. All attack paths are evaluated **analytically** using graph traversal algorithms within the Digital Twin model, making it 100% safe to demonstrate on personal laptops, university laboratories, and corporate environments.
+## Section 2: Telemetry Collection & Live Capture Boundaries (Q8–Q13)
+
+### Q8: How does Simulation Mode maintain reproducibility for demos and tests?
+**Answer:** `traffic_generator.py` uses explicit `random.Random(seed)` PRNG seeding alongside realistic micro-jitter on packet sizes and flow durations. Passing identical seeds yields identical generated flows, alerts, risk scores, and health trajectories (`100% -> 80% -> 90%`), verified across back-to-back demo reset runs.
+
+### Q9: What privacy guarantee governs Live Monitoring Mode?
+**Answer:** `backend/app/collector/live_collector.py` enforces a strict **Zero-Payload Invariant**: only Layer 3/4 header metadata (`src_ip`, `dst_ip`, `src_port`, `dst_port`, `protocol`, `packet_count`, `bytes`, `timestamp`) is extracted. Application payloads, HTTP cookies, and credentials are never inspected or persisted to disk.
+
+### Q10: What happens if Live Mode is toggled without raw socket permissions or Npcap?
+**Answer:** `LivePacketCollector` probes driver/capability availability safely. If missing, `/api/collector/live-toggle` gracefully refuses live capture, displays a friendly diagnostic notice (*"Live packet monitoring is unavailable. Switching to Simulation Mode."*), and keeps the platform running cleanly in Simulation Mode without crashing.
+
+### Q11: Was Live Mode verified against physical LAN switch traffic in automated CI?
+**Answer:** Honestly: **No.** Automated CI verifies `live_collector.py` (`97%` module coverage) using synthetic binary IPv4/TCP frames and mocked driver/permission failures for deterministic repeatability. Physical wire validation requires running `scripts/live_selftest.py` locally with Npcap (Windows) or Linux `cap_net_raw,cap_net_admin` on an authorized interface.
+
+### Q12: How should NetGuardian be wired physically to monitor a real university lab?
+**Answer:** Out-of-band via a **Managed Switch SPAN / Port Mirror** (`docs/DEPLOYMENT_PLAN.md`): a dedicated monitoring host (workstation or optional Raspberry Pi 4/5 with USB-3 NIC) receives one-way mirrored TX/RX traffic on an unaddressed promiscuous capture NIC (`eth1`), while serving the console over an isolated management NIC (`eth0`), with written network authorization.
+
+### Q13: Why cap SQLite telemetry retention (`MAX_TRAFFIC_RECORDS=50000`)?
+**Answer:** Unbounded SQLite growth degrades query responsiveness on single-node academic laptops. Enforcing a rolling `50,000`-row retention cap alongside compound indexes (`(data_source, timestamp)`, `(source_ip)`, `(protocol)`) keeps SQL analytics fast while preserving dense short-term telemetry.
 
 ---
 
-### Q4: What are the three operational modes of NetGuardian?
-**Answer**:  
-- **Mode A — Simulation / Demo Mode (Default)**: Generates realistic synthetic traffic pulses across 10+ devices with deterministic seedability. Works on any normal laptop with zero special privileges.
-- **Mode B — Live Monitoring Mode**: Passively captures network metadata (IP, port, protocol, byte count) using Scapy on authorized interfaces. If raw socket permissions are missing, it gracefully falls back to Mode A.
-- **Mode C — What-If / Digital Twin Mode**: Allows interactive selection of any node to simulate hypothetical compromise, discover reachable paths to critical assets, and test simulated defensive isolation.
+## Section 3: Machine Learning, XAI & Honest Limits (Q14–Q21)
+
+### Q14: Why choose unsupervised Isolation Forest instead of supervised classification (Random Forest / Neural Net)?
+**Answer:** Real networks overwhelmingly carry normal flows (>98%) with scarce labeled attack samples, especially for novel zero-day scanning or insider anomalies. Isolation Forest requires no attack labels during baseline fitting and isolates sparse outliers via shorter random tree paths.
+
+### Q15: What is the mathematical intuition behind Isolation Forest?
+**Answer:** Anomalies are "few and different," so recursive random attribute-value splits separate an outlier near the tree root (short path length $h(x)$). Normalized via BST average path length $c(n)$, $s(x, n) = 2^{-\mathbb{E}(h(x))/c(n)}$ approaches $1.0$ for extreme outliers and stays below $0.5$ inside dense normal clusters.
+
+### Q16: What 8 standardized features feed the AI pipeline?
+**Answer:** `feature_extractor.py` extracts: `packet_count`, `bytes`, `connection_count`, `connection_duration`, `unique_destination_ports`, `unique_destination_ips`, `failed_connections`, and `traffic_rate` (`bytes / max(0.001, duration)`).
+
+### Q17: Why partition models by device role (`endpoint`, `server`, `iot`, `network`, `global`)?
+**Answer:** Normal behavior varies dramatically by hardware role: an Application Server legitimately serves dozens of incoming client sessions, whereas an IoT camera communicates steadily with one NVR host. Training separate role models (`contamination=0.02`, `random_state=42`) prevents server bursts from causing false positives while preserving high sensitivity on endpoints.
+
+### Q18: How does NetGuardian calibrate model scores and confidence tiers?
+**Answer:** Outliers (`decision_function < 0` or dimensional boundary violation) map linearly into $[0.60, 0.95]$; inliers map into $[0.08, 0.45]$. Scores $\ge 0.58$ flag `ANOMALOUS`, displayed as `High` ($\ge 0.75$), `Medium` ($0.55–0.749$), or `Low` ($< 0.55$) confidence.
+
+### Q19: How does Explainable AI (XAI) avoid "black-box" alerts?
+**Answer:** `explainer.py` compares each flow's 8 features directly against `ROLE_BASELINES` (e.g., `bytes` baseline `14,000` for endpoints) to generate concrete plain-language bullets (such as *"Traffic is 9.2× above baseline"* or *"Contacted 17 unique ports in short window"*).
+
+### Q20: Why require two consecutive anomalous windows for AI-only alerts?
+**Answer:** Transient micro-bursts (such as a browser update check) can trigger a single-tick statistical spike. Requiring an AI-only anomaly (`score >= 0.75`) to persist across 2 consecutive sliding evaluation windows cuts false-positive alert fatigue dramatically without delaying Layer 1 deterministic rules.
+
+### Q21: Can Isolation Forest prove an attack occurred? What are its validation metrics and false-positive / false-negative blind spots?
+**Answer:** **No.** NetGuardian explicitly surfaces an advisory disclaimer on dashboards, Threat modals, Settings model card, and PDF reports: **an anomaly is a statistical deviation from learned baseline, not proof of an attack.** On the synthetic validation benchmark (2,250 samples: 2,000 normal, 250 anomalous), the model achieves **94.9% precision**, **67.6% recall**, and **79.0% F1-score** (TP: 169, FP: 9, TN: 1,991, FN: 81). The 67.6% recall reflects a deliberate operational tradeoff: prioritizing high precision (94.9%) and near-zero false alarms (9 FP out of 2,000 normal samples = 0.45% FPR) to prevent analyst alert fatigue, intentionally accepting that low-entropy, slow-and-low anomalies (FN: 81) require Layer 1 deterministic signatures rather than unsupervised ML alone. Large legitimate OS updates or backups can trigger false positives, while slow, low-volume encrypted C2 traffic over port 443 mimics normal density (false negatives).
 
 ---
 
-## Section 2: Machine Learning & AI Anomaly Detection
+## Section 4: Digital Twin, Scoring Math & What-If Simulation (Q22–Q29)
 
-### Q5: Why did you choose Isolation Forest instead of a supervised classifier like Random Forest or SVM?
-**Answer**:  
-In real-world computer networks, traffic data is predominantly normal, and malicious zero-day anomalies are rare and unlabelled. Supervised models require large, perfectly labeled datasets and cannot detect novel attack patterns they were not trained on.  
-**Isolation Forest** is an unsupervised ensemble algorithm that isolates anomalies without requiring labels. Anomalies are "few and different", which means they have shorter tree path lengths than dense clusters of normal traffic.
+### Q22: What three mathematical guarantees protect Device Risk & Trust scoring (`health_calculator.py`)?
+**Answer:**
+1. **Zero baseline risk:** Healthy online registered devices start at `0.0` risk regardless of criticality (criticality scales event impact, not resting risk).
+2. **Zero double counting:** Each active alert (`NEW`/`INVESTIGATING`) contributes once (`Base Impact × Criticality Multiplier`); secondary flags (`SUSPICIOUS` status) do not add extra penalty points for the same alert.
+3. **Zero circular dependency:** Risk depends solely on active alerts and device state (`OFFLINE +10.0`, `Rogue +20.0`, `Isolated -10.0`). Trust derives strictly one-way as $\text{Trust} = \max(0, \min(100, \text{Base Trust} - \text{Risk Score}))$, making repeated recalculations idempotent.
 
----
+### Q23: How is the Network Health Score calculated and clamped?
+**Answer:** Starting from `100.0`, deductions accumulate across 5 signal categories (Active Threats: Critical `15.0`, High `10.0`, Medium `5.0`, Low `2.0`; Compromised/Suspicious/Isolated-Unregistered devices: `15.0`/`10.0`/`10.0`; High-Risk nodes `>=70`: `8.0`; Non-isolated anomalous flows: `2.5`; Offline devices: `10.0`/`6.0`/`3.0`), clamped cleanly inside $[0.0, 100.0]$ with explicit breakdown explanations.
 
-### Q6: What is the mathematical basis of the Isolation Forest anomaly score?
-**Answer**:  
-The anomaly score $s(x, n)$ for an instance $x$ in a dataset of $n$ instances is:
-$$s(x, n) = 2^{-\frac{E(h(x))}{c(n)}}$$
-Where:
-- $h(x)$ is the number of tree edges traversed to isolate instance $x$.
-- $E(h(x))$ is the average path length across all $t$ trees in the forest.
-- $c(n)$ is the average path length of unsuccessful searches in a Binary Search Tree (BST):
-  $$c(n) = 2 \left(\ln(n - 1) + 0.5772156649\right) - \frac{2(n - 1)}{n}$$
+### Q24: Why does Network Health recover to 90% instead of 100% at Step 12 after isolating `Rogue-Laptop-99`?
+**Answer:** Isolating the rogue laptop transitions its alerts to `CONTAINED`, silences its synthetic flows (`0` anomaly penalty), cuts Twin reachability to `0`, and applies `-10.0` pts device risk credit (reducing rogue risk to `10.0`). However, because an unregistered physical host still sits in network inventory (`is_registered=False`), `health_calculator.py` retains a transparent `10.0` pt penalty (`100 - 10 = 90.0`, labeled *"Path Interrupted & Risk Reduced"*) until an Admin physically disconnects and removes it.
 
-**Interpretation**:
-- When $E(h(x)) \to 0 \implies s(x, n) \to 1$: The data point is isolated near the root, meaning it is an **extreme anomaly**.
-- When $E(h(x)) \to c(n) \implies s(x, n) \to 0.5$: Normal instance deep within the tree clusters.
+### Q25: How do you ensure documentation (`docs/METHODOLOGY.md`) never drifts out of sync with scoring code?
+**Answer:** An automated pytest verification test (`test_methodology_matches_code_constants` in `test_phase10.py`) inspects live Python constants and source functions (`health_calculator`, `DigitalTwinEngine`, `ROLE_BASELINES`, `FEATURE_NAMES`, `settings`) and fails immediately if any weight or threshold diverges from `docs/METHODOLOGY.md`.
 
----
+### Q26: Why traverse only `structural` links during What-If attack simulation?
+**Answer:** Dynamic `observed` edges only reflect connections active during the most recent seconds. An attacker compromising a workstation leverages **structural physical/VLAN reachability** (`Workstation -> Switch -> Server -> Database`) even if no application session happened to be open right then. Filtering `Internet`, `OFFLINE`, and `ISOLATED` nodes models true internal lateral reachability.
 
-### Q7: What are the 8 features used in the ML feature pipeline?
-**Answer**:  
-1. `packet_count`: Number of packets transferred in the observation window.
-2. `bytes`: Total volume in bytes transferred.
-3. `connection_count`: Number of concurrent connections established.
-4. `duration`: Connection duration in seconds.
-5. `unique_dst_ports`: Number of unique destination ports targeted (flags port sweeps).
-6. `unique_dst_ips`: Number of unique destination hosts contacted (flags horizontal scanning).
-7. `failed_connections`: Number of TCP RST flags or failed handshakes.
-8. `traffic_rate`: Throughput velocity ($\text{bytes} / \text{duration}$).
+### Q27: What is the exact Weighted Path Risk formula in `twin_engine.py`?
+**Answer:**
+$$\text{Simulated Path Risk} = 0.30 \times R_{\text{source}} + 0.35 \times C_{\text{target}} + 0.15 \times H_{\text{proximity}} + 0.20 \times T_{\text{avg}}$$
+where $C_{\text{target}} \in \{95, 70, 45, 20\}$ (Critical/High/Medium/Low), $H_{\text{proximity}} = \max(0, 100 - 20 \times (\text{hops} - 1))$, and $T_{\text{avg}}$ is mean node trust along path $P$. Score bands map to `LOW` (`<30`), `MEDIUM` (`30–54.9`), `HIGH` (`55–79.9`), and `CRITICAL` (`>=80`).
+
+### Q28: In the 12-Step Demo, what attack path is computed and what happens on Simulated Isolation?
+**Answer:** Step 10 calculates the 3-hop path `Rogue-Laptop-99 → Switch → Server → Database` reaching a Critical Asset (Database) with Path Risk `80.25` (`CRITICAL`, labeled `HYPOTHETICAL`). Step 11–12 Simulated Isolation marks links inactive in the Digital Twin so reachable targets drop from `11` to `0` and Path Risk drops from `80.25` to `0.0` (`SIMULATED ACTION` — no physical switch hardware modified), while Network Health recovers to `90.0%` ("Risk reduced").
+
+### Q29: How does topology layout scale cleanly from 12 devices up to 100+ hosts?
+**Answer:** `TopologyGraph.jsx` organizes hierarchy levels vertically (`Internet -> Router -> Switch -> Endpoints/Servers -> Database`) and wraps dense endpoint tiers across dynamic multi-column grids with calculated node spacing and pan/zoom Fit controls, verified visually in Playwright at 100 nodes with zero overlaps.
 
 ---
 
-### Q8: How does NetGuardian ensure Explainable AI (XAI)?
-**Answer**:  
-Instead of outputting an unexplained number, NetGuardian compares the input features against the learned normal baseline distribution. If a feature exceeds threshold multipliers ($\Delta_j = x_j / \mu_j$), the system outputs human-readable diagnostic bullets:
-- *"• Traffic volume (1,850,000 bytes) is 9.2× above baseline average."*
-- *"• Targeted 17 distinct destination ports within observation window (typical: 1-2)."*
-- *"• High connection rejection rate: 12 failed handshakes."*
+## Section 5: Rule Engine, Analytics & Reporting (Q30–Q35)
+
+### Q30: Which 6 rules run in Layer 1 (`rule_engine.py`)?
+**Answer:** `UNKNOWN_DEVICE` (`0.95`), `PORT_SCAN` (`>=15` unique ports in 60s, `0.92`), `TRAFFIC_ANOMALY` (`>=3.0x` baseline or `500KB`, `0.88`), `SUSPICIOUS_OUTBOUND` (`4444/6667/1337/31337/21/23`, `0.90`), `CRITICAL_ASSET_ACCESS` (direct connection to Database not from App Server, `0.96`), and `FAILED_AUTH` (`>=5` failures in 30s, `0.91`).
+
+### Q31: How does NetGuardian prevent alert flooding when an attack spans multiple ticks?
+**Answer:** `create_or_update_alert()` keys open alerts (`NEW` or `INVESTIGATING`) by `(event_type, source_device)`. Repeated detections increment `occurrence_count` and update `last_seen` on the single existing `Alert` and `SecurityEvent` rather than inserting hundreds of identical rows.
+
+### Q32: Why aggregate analytics charts via server-side SQL rather than sending raw rows to React?
+**Answer:** Sending 50,000 raw traffic JSON objects to the browser causes heavy network serialization, UI freezing, and excess client memory. Computing `GROUP BY` time-bins, protocol sums, risk bands, and top talkers directly in SQL keeps `/api/analytics` below ~80–90 ms p95 even at 50,000 rows while returning tiny JSON payloads.
+
+### Q33: How does Analytics support non-color-only visual accessibility?
+**Answer:** Every Recharts visualization uses light-theme high-contrast strokes, explicit axis labels with units, interactive tooltips, direct value/legend cues, and a keyboard-focusable **"Show as table"** toggle exposing exact numerical counts to screen readers and keyboard users.
+
+### Q34: What sections are included in the NetGuardian Security Report and PDF export?
+**Answer:** All 11 required sections: Reporting Period & Mode Notice, Network Overview & Health Breakdown formula table, Devices Inventory, Traffic Summary, Security Events, AI Anomalies, High-Risk Devices, Critical Assets, Simulated Attack Paths (`HYPOTHETICAL`), Recommendations, and Conclusion with the methodological limitation disclaimer (`"anomalies are not proof of attacks"`). Export uses ReportLab `NumberedCanvas` rendering multi-page PDFs with `"Page X of Y"` footers and logs every export in `audit_logs`.
+
+### Q35: What happens if a route like `/api/alerts/events` collides with `/api/alerts/{alert_id}` in FastAPI?
+**Answer:** Earlier in development, `/{alert_id}` (expecting an integer) shadowed `/events`, returning `422 Unprocessable Entity`. Moving static paths (`/events`, `/threats/events`) above `/{alert_id}` resolved it permanently and is guarded by automated endpoint tests.
 
 ---
 
-## Section 3: Digital Twin & Graph Theory
+## Section 6: Security Hardening, Verification & Deployment (Q36–Q42)
 
-### Q9: How is the network topology modeled in software?
-**Answer**:  
-Using Python's **NetworkX** library as an in-memory graph $G = (V, E)$:
-- **Vertices ($V$)**: Represent network devices (Routers, Switches, Workstations, Servers, DBs) storing attributes: IP, MAC, OS, status, criticality, risk score, trust score, and isolation state.
-- **Edges ($E$)**: Represent communication channels storing attributes: protocol, ports, transferred bytes, and active/severed status.
-The graph is synchronized bidirectionally with the SQLite database whenever devices or connections change.
+### Q36: How are passwords stored and migrated safely?
+**Answer:** Passwords use salted `PBKDF2-HMAC-SHA256` at `600,000` iterations (`secrets.token_hex(16)` salt) verified via constant-time `secrets.compare_digest`. Legacy 100k hashes remain readable and transparently upgrade (`needs_rehash`) on next login. Production mode refuses startup if default demo passwords or JWT keys remain set.
 
----
+### Q37: Why support both `HttpOnly` session cookies + CSRF tokens and `Authorization: Bearer` headers?
+**Answer:** Browser sessions store the JWT inside an `HttpOnly`, `SameSite=Strict` cookie (`ng_session`) so JavaScript (and potential XSS payloads) cannot read the token; double-submit validation verifies `X-CSRF-Token` matches `ng_csrf` on `POST/PUT/PATCH/DELETE`. Automated scripts and Swagger/API clients may alternatively pass explicit `Authorization: Bearer <token>`.
 
-### Q10: How does the "What-If" simulation work algorithmically?
-**Answer**:  
-When an administrator selects a target node (e.g. `PC-04`):
-1. NetGuardian constructs an active subgraph excluding severed/isolated links.
-2. It executes **Breadth-First Search (BFS)** or **Connected Components** to identify all reachable nodes.
-3. It filters reachable nodes for **Crown Jewels** (`criticality == 'CRITICAL'` or `'HIGH'`).
-4. For each reachable target, it finds the shortest simple path using Dijkstra / BFS.
-5. It computes the **NetGuardian Simulated Path Risk** score.
+### Q38: How is brute-force login rate limiting protected from IP header spoofing?
+**Answer:** Attackers often rotate random `X-Forwarded-For` headers to bypass naive IP rate limiters. NetGuardian tracks `(normalized_username, request.client.host)` and ignores `X-Forwarded-For` unless `request.client.host` matches an administrator-configured `TRUSTED_PROXIES` allowlist (empty by default).
 
----
+### Q39: How are audit logs protected from retroactive tampering?
+**Answer:** In addition to write-once service methods, `backend/app/main.py` creates SQLite triggers `audit_logs_prevent_update` and `audit_logs_prevent_delete` (`RAISE(ABORT, ...)`), making `UPDATE` and `DELETE` fail at the database engine level.
 
-### Q11: What is the formula for the Simulated Path Risk score?
-**Answer**:  
-$$\text{PathRisk} = \min\left(100.0, \, R_{\text{src}} \times 0.3 + C_{\text{tgt}} \times 0.4 + \left(\frac{1}{\text{Hops}}\right) \times 20.0 + T_{\text{def}} \times 10.0\right)$$
-Where:
-- $R_{\text{src}}$: Risk score of the compromised source node ($0-100$).
-- $C_{\text{tgt}}$: Criticality baseline of destination ($\text{LOW}=20, \text{MEDIUM}=50, \text{HIGH}=75, \text{CRITICAL}=95$).
-- $\text{Hops}$: Shortest path distance in edges.
-- $T_{\text{def}}$: Trust deficiency penalty: $\max(0, (100 - \text{Trust}_{\text{src}}) \times 0.01)$.
+### Q40: What prevents Stored XSS if an attacker embeds `<script>` or `<img onerror=...>` inside a device name?
+**Answer:** XSS prevention in the UI is fundamentally achieved by React's context-aware JSX string-escaping engine. When user-supplied device names or search terms containing `<script>` or `<img onerror=...>` are rendered in the DOM, React writes text nodes via `document.createTextNode` rather than raw HTML markup. Browser engines treat the payload strictly as inert text, so `window.__xss` remains `undefined` (as verified in our Playwright tests). The backend FastAPI CSP header (`default-src 'self'; script-src 'self'; object-src 'none'`) provides defense-in-depth on HTTP API responses. Note that FastAPI's CSP middleware covers backend API responses only; in production deployments, an enterprise reverse-proxy (e.g., Nginx or Caddy) is required to serve the frontend SPA `index.html` with CSP headers (and in local development, Vite dev server is configured with matching `server.headers`).
 
----
+### Q41: How do tests avoid mutating the developer's local `netguardian.db`?
+**Answer:** `backend/tests/conftest.py` redirects `DATABASE_URL` to fresh temporary SQLite files (`ng_pytest_api_*.db` and `ng_pytest_pw_*.db`) before importing application sessions and cleans them up after execution. SHA256 hashes of root `netguardian.db` and `backend/netguardian.db` before and after running the entire test suite remain bit-for-bit identical.
 
-### Q12: What is "Simulated Isolation", and does it affect real network equipment?
-**Answer**:  
-Simulated Isolation is a defensive containment feature executed within the Digital Twin model. When triggered:
-- The device's status in the database is set to `ISOLATED`.
-- In the NetworkX graph, all incident edges connected to that node are deactivated (`active = False`).
-- Reachability immediately drops from $N$ to 0, demonstrating attack-path interruption.  
-**Crucial Distinction**: No physical cables are cut and no real switch port commands are dispatched. It is a simulation to evaluate the defensive efficacy of quarantining a device before executing physical intervention.
-
----
-
-## Section 4: Security Detection & Rule Engine
-
-### Q13: What specific rules are implemented in the Rule Detection Engine?
-**Answer**:  
-- **RULE-01 (Port Scan)**: Flagged when a single source IP contacts $> 15$ unique destination ports within a 60-second sliding window.
-- **RULE-02 (Traffic Anomaly)**: Flagged when transferred bytes exceed $3\times$ historical baseline or a single burst $> 500,000$ bytes.
-- **RULE-03 (Unknown Device)**: Flagged when packets originate from an IP or MAC address not registered in the approved device inventory.
-- **RULE-04 (Brute-Force Pattern)**: Flagged when $\ge 5$ failed connection handshakes occur within 30 seconds.
-- **RULE-05 (Compromised Device)**: Flagged when lateral traversal or C2 beaconing behavior is observed.
-
----
-
-### Q14: How is the NetGuardian Network Health Score calculated?
-**Answer**:  
-The Network Health score is transparent and explainable:
-$$\text{Health} = \max\left(0, 100 - \left(\sum \text{ThreatPenalties} + \text{DevicePenalties} + \text{AnomalyPenalties}\right)\right)$$
-- Active Critical Alert: -25 pts
-- Active High Alert: -15 pts
-- Active Medium Alert: -8 pts / Low: -3 pts
-- Suspicious / Compromised Device: -12 pts each
-- Active ML Anomaly Burst: up to -20 pts
-
----
-
-## Section 5: Security, Implementation & Verification
-
-### Q15: How are user passwords stored in NetGuardian?
-**Answer**:  
-Passwords are **never** stored as plain text. NetGuardian uses salted **PBKDF2-HMAC-SHA256** with 100,000 iterations and a cryptographically secure 16-byte random salt (`secrets.token_hex(16)`). Verification uses constant-time string comparison (`secrets.compare_digest`) to prevent timing attacks.
-
----
-
-### Q16: How is Role-Based Access Control (RBAC) enforced?
-**Answer**:  
-NetGuardian issues signed **JSON Web Tokens (JWT)** upon login using the HS256 algorithm.
-- **ADMIN Role**: Full access to all dashboards, device creation/deletion, simulation triggering, simulated isolation, threshold settings configuration, and user management.
-- **ANALYST Role**: Read-only monitoring, What-If simulation execution, alert triage, and report generation. Modification of detection thresholds is blocked with HTTP 403 Forbidden.
-
----
-
-### Q17: What test cases were performed, and what were the results?
-**Answer**:  
-We implemented an automated pytest test suite (`backend/tests/test_backend.py`) covering 10 core integration test cases:
-1. PBKDF2 password hashing & rejection of invalid passwords.
-2. Admin JWT authentication and claims extraction.
-3. Dashboard KPI metrics aggregation.
-4. Device inventory querying.
-5. Mathematical risk score breakdown calculation.
-6. Isolation Forest normal flow vs extreme anomaly detection ($s \ge 0.60$).
-7. NetworkX graph serialization and edge integrity.
-8. What-If lateral traversal reaching Crown Jewel DB (`192.168.1.21`).
-9. Simulated Isolation edge severance and reachability drop to 0.
-10. 12-step guided demo scenario progression and pristine reset.  
-**Result**: All 10 test suites passed with a 100% pass rate.
-
----
-
-### Q18: What is the 12-step guided demo scenario in NetGuardian?
-**Answer**:  
-It tells a coherent cybersecurity incident story:
-1. Baseline virtual network is initialized.
-2. Normal benign background traffic pulses.
-3. Rogue laptop (`192.168.1.199`) joins the network.
-4. Rogue laptop initiates multi-port reconnaissance.
-5. Rule Engine flags `Possible Port Scan`.
-6. AI model flags anomaly ($s = 0.89$, High confidence).
-7. Red Alert raised on Dashboard; Health score drops to 62%.
-8. Digital Twin highlights rogue laptop with a warning pulse.
-9. Admin runs What-If simulation on the rogue laptop.
-10. Graph traversal detects attack path reaching Crown Jewel DB (Path Risk: 84/100).
-11. Admin executes "Simulate Isolation".
-12. Digital Twin severs graph edges, reachability drops to 0, path risk drops to 0, and a comprehensive Security Audit Report is exported.
+### Q42: What are the key limitations you would highlight honestly to an external auditor?
+**Answer:**
+1. Synthetic campus corpus baseline requires site-specific retraining before enterprise deployment.
+2. Metadata-only L3/L4 collection cannot inspect encrypted Layer-7 payloads.
+3. Simulated isolation does not configure real switch ACLs (requires human operator action in Phase 1).
+4. Live hardware packet capture (`LIVE` mode) was tested via synthetic binary frames and mocks in CI, requiring manual verification via `scripts/live_selftest.py` on physical SPAN hardware.

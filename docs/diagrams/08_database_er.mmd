@@ -1,0 +1,43 @@
+erDiagram
+    USERS ||--o{ AUDIT_LOGS : records
+    USERS ||--o{ USER_NOTIFICATIONS_READ : marks
+    DEVICES ||--o{ TRAFFIC_RECORDS : emits
+    DEVICES ||--o{ NETWORK_CONNECTIONS : connects
+    SECURITY_EVENTS ||--o{ ALERTS : generates
+    ALERTS ||--o{ USER_NOTIFICATIONS_READ : tracks
+    SIMULATION_RUNS ||--o{ ATTACK_PATHS : contains
+    SYSTEM_SETTINGS {
+        int id PK
+        string key UK
+        string value
+    }
+    USERS {
+        int id PK
+        string username UK
+        string role
+        string hashed_password
+    }
+    DEVICES {
+        int id PK
+        string device_name UK
+        string ip_address UK
+        string criticality
+        float risk_score
+        float trust_score
+        boolean is_isolated
+        boolean is_registered
+    }
+    ALERTS {
+        int id PK
+        int event_id FK
+        string event_type
+        string severity
+        string status
+        float ai_score
+    }
+    AUDIT_LOGS {
+        int id PK
+        string username
+        string action
+        datetime timestamp
+    }

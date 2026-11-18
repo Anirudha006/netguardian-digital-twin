@@ -1,0 +1,17 @@
+flowchart TD
+    DB[("SQLite State (devices, network_connections, alerts)")]
+    SYNC["sync_from_database()"]
+    G["NetworkX Graph (Nodes + Attributes: risk, trust, status, isolated)"]
+    EST["Structural Edges (Router-Switch-Servers-Endpoints)"]
+    EOB["Observed Edges (Active Runtime L3/L4 Flows)"]
+    CHK["check_sync_status() -> SYNCHRONIZED / OUT OF SYNC"]
+    BRK["calculate_device_risk_breakdown()"]
+    ACT["Simulated Isolation (Cut Graph Links + -10.0 Containment Credit)"]
+
+    DB --> SYNC --> G
+    G --> EST
+    G --> EOB
+    G --> CHK
+    CHK --> DB
+    DB --> BRK --> G
+    ACT --> G

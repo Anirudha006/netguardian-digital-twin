@@ -159,7 +159,7 @@ export default function LoginPage() {
                   onChange={e => setPassword(e.target.value)}
                   placeholder="Enter password"
                 />
-                <button type="button" onClick={() => setShowPw(!showPw)} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', padding: 2 }}>
+                <button type="button" aria-label="Toggle password visibility" onClick={() => setShowPw(!showPw)} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', padding: 2 }}>
                   {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               </div>
@@ -179,7 +179,7 @@ export default function LoginPage() {
           {/* Demo credentials (Configurable via VITE_ENABLE_DEMO_LOGINS) */}
           {showDemoLogins && (
             <div style={{ marginTop: 28, paddingTop: 24, borderTop: '1px solid #e2e8f0' }}>
-              <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 10, textAlign: 'center' }}>
+              <p style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 10, textAlign: 'center' }}>
                 Demo Credentials (DEMO ONLY)
               </p>
               <div style={{ display: 'flex', gap: 8 }}>
@@ -189,21 +189,21 @@ export default function LoginPage() {
                   style={{ flex: 1, background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 8, padding: '9px 12px', cursor: 'pointer', textAlign: 'left', transition: 'all 0.12s' }}
                 >
                   <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0369a1' }}>🛡️ Admin</div>
-                  <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: 1 }}>Full access (All features)</div>
+                  <div style={{ fontSize: '0.7rem', color: '#334155', marginTop: 1 }}>Full access (All features)</div>
                 </button>
                 <button 
                   type="button"
                   onClick={() => fill('analyst', 'analyst123')} 
                   style={{ flex: 1, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '9px 12px', cursor: 'pointer', textAlign: 'left', transition: 'all 0.12s' }}
                 >
-                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569' }}>👤 Analyst</div>
-                  <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: 1 }}>Operations (No admin rights)</div>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#1e293b' }}>👤 Analyst</div>
+                  <div style={{ fontSize: '0.7rem', color: '#334155', marginTop: 1 }}>Operations (No admin rights)</div>
                 </button>
               </div>
             </div>
           )}
 
-          <p style={{ marginTop: 24, fontSize: '0.7rem', color: '#94a3b8', textAlign: 'center', lineHeight: 1.6 }}>
+          <p style={{ marginTop: 24, fontSize: '0.7rem', color: '#475569', textAlign: 'center', lineHeight: 1.6 }}>
             NetGuardian is a defensive cybersecurity prototype.<br />
             All attacks are simulated. No real network is harmed.
           </p>

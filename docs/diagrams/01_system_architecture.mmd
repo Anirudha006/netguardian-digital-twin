@@ -1,0 +1,27 @@
+flowchart TD
+    UI["React 18 + Vite Security Console (Light Theme >=768px)"]
+    API["FastAPI Backend (OpenAPI 3.1, JWT + Cookie + CSRF)"]
+    RBAC["RBAC Security Layer (ADMIN / ANALYST / PBKDF2-SHA256)"]
+    COL["Telemetry Collector (Simulation Mode / Authorized Live Scapy)"]
+    L1["Layer 1: Deterministic Rule Engine (6 Heuristics)"]
+    L2["Layer 2: Role-Based Isolation Forest (8 Features + Explainer)"]
+    TWIN["Digital Twin Engine (NetworkX In-Memory Graph)"]
+    SIM["What-If Simulation & Simulated Isolation"]
+    SQL["SQLite Database + Append-Only Audit Triggers"]
+    REP["SQL Analytics Aggregator & 11-Section PDF Reporter"]
+
+    UI -->|"HTTPS REST + X-CSRF-Token"| API
+    API --> RBAC
+    RBAC --> COL
+    RBAC --> L1
+    RBAC --> TWIN
+    RBAC --> REP
+    COL -->|"L3/L4 Metadata Only"| SQL
+    COL --> L1
+    L1 -->|"Flow Feature Vector"| L2
+    L1 -->|"Deduplicated Alerts"| SQL
+    L2 -->|"Anomaly Score & Reasons"| SQL
+    SQL <-->|"Bidirectional Sync"| TWIN
+    TWIN --> SIM
+    SIM -->|"HYPOTHETICAL Path Risk"| UI
+    REP -->|"PDF / Print View"| UI

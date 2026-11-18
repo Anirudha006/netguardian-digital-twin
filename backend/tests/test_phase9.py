@@ -396,6 +396,14 @@ def test_csrf_and_security_headers(client: TestClient):
     assert headers.get("X-XSS-Protection") == "1; mode=block"
     assert "Strict-Transport-Security" in headers
     assert "Referrer-Policy" in headers
+    csp = headers.get("Content-Security-Policy", "")
+    assert "default-src 'self'" in csp
+    assert "object-src 'none'" in csp
+    assert "base-uri 'self'" in csp
+    assert "script-src 'self'" in csp
+    script_directive = [p.strip() for p in csp.split(";") if "script-src" in p]
+    if script_directive:
+        assert "'unsafe-inline'" not in script_directive[0]
 
 
 def test_login_rate_limiting_with_header_spoofing(client: TestClient):
@@ -603,4 +611,240 @@ def test_alerts_and_settings_edge_coverage(client: TestClient, db: Session):
     assert client.patch("/api/settings", json={"session_timeout_minutes": 0}, headers=headers).status_code == 400
     assert client.patch("/api/settings", json={"password_min_length": 4}, headers=headers).status_code == 400
     assert client.patch("/api/settings", json={"system_mode": "INVALID"}, headers=headers).status_code == 400
+
+
+def test_live_collector_edge_and_mocked_driver_coverage(db: Session, monkeypatch):
+    """Cover live_collector packet parsing branches (Ethernet+UDP, IPv6, short), capability probes, and mode toggles."""
+    import struct
+    import socket as pysock
+    from app.collector.live_collector import live_collector, parse_raw_ip_packet
+
+    # 1. Short/malformed packet returns None
+    assert parse_raw_ip_packet(b"\x45\x00\x00") is None
+
+    # 2. IPv6 packet (version 6) returns None
+    ipv6_pkt = b"\x60" + b"\x00" * 39
+    assert parse_raw_ip_packet(ipv6_pkt) is None
+
+    # 3. Ethernet II (14B with EtherType 0x0800) + IPv4 + UDP (protocol=17) header parsing
+    eth_hdr = struct.pack("!6s6sH", b"\xaa" * 6, b"\xbb" * 6, 0x0800)
+    ip_hdr = struct.pack(
+        "!BBHHHBBH4s4s",
+        0x45, 0, 36, 1, 0, 64, 17, 0,
+        pysock.inet_aton("192.168.1.44"),
+        pysock.inet_aton("192.168.1.20")
+    )
+    udp_hdr = struct.pack("!HHHH", 5353, 53, 16, 0)
+    parsed = parse_raw_ip_packet(eth_hdr + ip_hdr + udp_hdr)
+    assert parsed is not None
+    assert parsed["protocol"] == "UDP"
+    assert parsed["source_port"] == 5353
+    assert parsed["destination_port"] == 53
+    assert parsed["payload_stored"] is False
+
+    # 4. process_packet error branches (short bytes & invalid type)
+    assert "error" in live_collector.process_packet(b"\x45\x00", db)
+    assert "error" in live_collector.process_packet(12345, db)  # type: ignore
+
+    # 5. enable_live_mode consent check
+    no_consent = live_collector.enable_live_mode(consent_granted=False, db=db)
+    assert no_consent["ok"] is False
+    assert no_consent["status"] == "CONSENT_REQUIRED"
+
+    # 6. Mocked socket success -> capability probe passes, LIVE mode activates, then switch back to SIMULATION
+    class DummySocket:
+        def __init__(self, *args, **kwargs):
+            pass
+        def close(self):
+            pass
+
+    monkeypatch.setattr(pysock, "socket", DummySocket)
+    capable, msg = live_collector.check_capture_capability()
+    assert capable is True
+    live_res = live_collector.enable_live_mode(consent_granted=True, db=db)
+    assert live_res["ok"] is True
+    assert live_res["system_mode"] == "LIVE"
+
+    sim_res = live_collector.switch_to_simulation()
+    assert sim_res["ok"] is True
+    assert sim_res["system_mode"] == "SIMULATION"
+
+    # 7. Mocked socket raising unexpected generic exception -> safe fallback
+    def broken_socket(*args, **kwargs):
+        raise RuntimeError("Unexpected driver fault")
+    monkeypatch.setattr(pysock, "socket", broken_socket)
+    capable_err, _ = live_collector.check_capture_capability()
+    assert capable_err is False
+
+
+def test_settings_full_configuration_and_probes_coverage(client: TestClient, db: Session, monkeypatch):
+    """Cover settings.py configuration updates, boundary checks, audit logs, and subsystem probe branches."""
+    from app.ml.model import ai_detector
+    from app.collector.live_collector import live_collector
+
+    admin_token = get_auth_token(client)
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    seed_database(db, force_reset=True)
+
+    # 1. Valid comprehensive PATCH across all configurable fields
+    full_update = {
+        "traffic_anomaly_threshold": 3.5,
+        "port_scan_threshold": 18,
+        "failed_auth_threshold": 6,
+        "unknown_device_detection": False,
+        "simulation_tick_seconds": 3,
+        "traffic_generation_rate": 1.25,
+        "simulated_devices_count": 15,
+        "simulation_seed": 77,
+        "session_timeout_minutes": 720,
+        "password_min_length": 10,
+        "password_require_digit": False,
+        "system_mode": "SIMULATION",
+    }
+    res_ok = client.patch("/api/settings", json=full_update, headers=headers)
+    assert res_ok.status_code == 200
+    assert len(res_ok.json().get("updated_keys", [])) >= 10
+
+    # 2. Empty PATCH -> no settings changed message
+    res_empty = client.patch("/api/settings", json={}, headers=headers)
+    assert res_empty.status_code == 200
+    assert "No settings changed" in res_empty.json()["message"]
+
+    # 3. Remaining 400 boundary validations
+    assert client.patch("/api/settings", json={"traffic_anomaly_threshold": 0.0}, headers=headers).status_code == 400
+    assert client.patch("/api/settings", json={"port_scan_threshold": 0}, headers=headers).status_code == 400
+    assert client.patch("/api/settings", json={"failed_auth_threshold": 0}, headers=headers).status_code == 400
+
+    # 4. Audit logs & AI model info endpoints
+    r_logs = client.get("/api/settings/audit-logs?action=UPDATE", headers=headers)
+    assert r_logs.status_code == 200
+    assert len(r_logs.json()) >= 1
+    assert client.get("/api/settings/ai-model-info", headers=headers).status_code == 200
+
+    # 5. Live mode activation via settings when capability check passes
+    monkeypatch.setattr(live_collector, "check_capture_capability", lambda: (True, "Mock driver OK"))
+    res_live = client.patch("/api/settings", json={"system_mode": "LIVE"}, headers=headers)
+    assert res_live.status_code == 200
+    assert "system_mode=LIVE" in res_live.json().get("updated_keys", [])
+
+    # 6. Probe degraded branches (AI unavailable & Twin out of sync)
+    monkeypatch.setattr(ai_detector, "get_model_info", lambda: {"status": "UNAVAILABLE"})
+    monkeypatch.setattr(digital_twin, "is_synchronized", False)
+    r_deg = client.get("/api/settings/status", headers=headers)
+    assert r_deg.status_code == 200
+    assert r_deg.json()["ai_engine"] == "UNAVAILABLE"
+    assert r_deg.json()["digital_twin"] == "OUT_OF_SYNC"
+
+    # Restore clean defaults
+    digital_twin.sync_from_database(db)
+    client.patch("/api/settings", json={"system_mode": "SIMULATION", "unknown_device_detection": True, "password_min_length": 8, "password_require_digit": True, "session_timeout_minutes": 1440}, headers=headers)
+
+
+def test_persistence_across_backend_process_restart():
+    """
+    Create device and security event via HTTP on a real uvicorn process backed by a temp DB,
+    terminate the backend process completely, start a new uvicorn process on the same DB,
+    and verify all created records persisted across restart.
+    """
+    import sys
+    import tempfile
+    import httpx
+
+    fd, persist_db = tempfile.mkstemp(prefix="ng_persist_", suffix=".db")
+    os.close(fd)
+    port = 18123
+    base_url = f"http://127.0.0.1:{port}"
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    backend_dir = os.path.join(repo_root, "backend")
+
+    env = os.environ.copy()
+    env["DATABASE_URL"] = f"sqlite:///{persist_db}"
+
+    def start_server():
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)],
+            cwd=backend_dir,
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        deadline = time.time() + 20.0
+        while time.time() < deadline:
+            try:
+                r = httpx.get(f"{base_url}/api/dashboard", timeout=1.0)
+                if r.status_code == 200:
+                    return proc
+            except Exception:
+                time.sleep(0.25)
+        proc.terminate()
+        raise RuntimeError("Persistence test backend failed to start")
+
+    def stop_server(proc):
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            proc.terminate()
+            proc.wait(timeout=5)
+
+    proc1 = None
+    proc2 = None
+    try:
+        # Process 1: Start, create device & trigger alert
+        proc1 = start_server()
+        with httpx.Client(timeout=5.0) as c:
+            tok = c.post(f"{base_url}/api/auth/login", json={"username": "admin", "password": "admin123"}).json()["access_token"]
+            hdrs = {"Authorization": f"Bearer {tok}"}
+
+            d_res = c.post(
+                f"{base_url}/api/devices",
+                json={
+                    "device_name": "PersistAudit-Node",
+                    "ip_address": "10.88.88.88",
+                    "mac_address": "DE:AD:BE:EF:88:88",
+                    "device_type": "Server",
+                    "criticality": "HIGH",
+                    "trust_level": "HIGH",
+                    "status": "ONLINE"
+                },
+                headers=hdrs
+            )
+            assert d_res.status_code in [200, 201], d_res.text
+
+            a_res = c.post(
+                f"{base_url}/api/simulation/trigger-event",
+                json={"event_type": "PORT_SCAN", "source_ip": "10.88.88.88"},
+                headers=hdrs
+            )
+            assert a_res.status_code == 200
+            alert_id = a_res.json()["alert_id"]
+
+        # Kill Process 1 completely
+        stop_server(proc1)
+        proc1 = None
+        time.sleep(0.5)
+
+        # Process 2: Start fresh uvicorn against same DB and confirm data survived
+        proc2 = start_server()
+        with httpx.Client(timeout=5.0) as c:
+            tok2 = c.post(f"{base_url}/api/auth/login", json={"username": "admin", "password": "admin123"}).json()["access_token"]
+            hdrs2 = {"Authorization": f"Bearer {tok2}"}
+
+            devs = c.get(f"{base_url}/api/devices", headers=hdrs2).json()
+            assert any(d["device_name"] == "PersistAudit-Node" and d["ip_address"] == "10.88.88.88" for d in devs)
+
+            alerts = c.get(f"{base_url}/api/alerts", headers=hdrs2).json()
+            assert any(a["id"] == alert_id and a["source_ip"] == "10.88.88.88" for a in alerts)
+    finally:
+        if proc1:
+            stop_server(proc1)
+        if proc2:
+            stop_server(proc2)
+        for suffix in ("", "-wal", "-shm"):
+            p = persist_db + suffix
+            if os.path.exists(p):
+                try:
+                    os.remove(p)
+                except Exception:
+                    pass
+
 

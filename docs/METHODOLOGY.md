@@ -16,54 +16,47 @@ In the deterministic rule layer, confidence values represent the mathematical ce
 
 ### 2.1 Base Rule Confidence Values
 
-| Rule Identifier | Threat Category | Base Confidence | Deterministic Logic & Rational |
+| Rule Identifier | Threat Category | Base Confidence | Deterministic Logic & Rationale |
 | :--- | :--- | :---: | :--- |
-| **RULE-01** | `UNKNOWN_DEVICE` | **0.95** (95%) | Exact cryptographic/network inventory lookup failure. An IP/MAC actively transmitting packets that has no entry in the authenticated device inventory represents a definitive rogue connection. |
-| **RULE-02** | `PORT_SCAN` | **0.92** (92%) | Time-windowed distinct destination port count: $\ge \text{threshold}$ (default: 15 unique ports in 60s). High confidence due to distinct destination entropy. |
-| **RULE-03** | `TRAFFIC_ANOMALY` | **0.88 - 0.91** (88-91%) | Flow volume or byte rate exceeding baseline multiplier (default: $3.0\times$ baseline or $\ge 500\,\text{KB}$ in single tick). Scaled by volumetric ratio. |
-| **RULE-04** | `SUSPICIOUS_OUTBOUND` | **0.90** (90%) | Flow destined for known malicious or prohibited remote ports (e.g., Metasploit C2 `4444`, IRC botnet `6667`, Elite `31337`, or legacy cleartext services `21`, `23`). |
-| **RULE-05** | `CRITICAL_ASSET_ACCESS` | **0.96** (96%) | Strict topological segmentation breach: Any direct connection to the protected Database (`192.168.1.21:5432`) originating from any host other than the designated Application Server (`192.168.1.20`). |
-| **RULE-06** | `FAILED_AUTH` | **0.94** (94%) | Rapid authentication failures: $\ge 5$ consecutive invalid credential attempts within a 30-second sliding window against network assets or management interfaces. |
-| **RULE-07** | `COMPROMISED_HOST` | **0.96** (96%) | Composite correlation scenario combining lateral movement, port scanning, and outbound command execution from a single endpoint. |
+| **RULE-01** | `UNKNOWN_DEVICE` | **0.95** | Exact network inventory lookup failure. An unregistered host (`is_registered == False` or unknown IP) actively transmitting packets on the LAN. |
+| **RULE-02** | `PORT_SCAN` | **0.92** (0.94 sim) | Time-windowed distinct destination port count: $\ge \text{PORT\_SCAN\_THRESHOLD}$ (default: `15` unique ports in 60s). |
+| **RULE-03** | `TRAFFIC_ANOMALY` | **0.88** (0.89 sim) | Flow volume exceeding $\text{TRAFFIC\_ANOMALY\_THRESHOLD} \times \text{baseline}$ (default: `3.0x`) or $\ge 500{,}000$ bytes in window. |
+| **RULE-04** | `SUSPICIOUS_OUTBOUND` | **0.90** | Outbound flow destined for high-risk or prohibited remote ports (`4444`, `6667`, `1337`, `31337`, `21`, `23`). |
+| **RULE-05** | `CRITICAL_ASSET_ACCESS` | **0.96** | Direct access violation: connection reaching the Crown-Jewel `Database` (`192.168.1.21:5432`) from any host other than the designated Application `Server` (`192.168.1.20`). |
+| **RULE-06** | `FAILED_AUTH` | **0.91** | Rapid authentication rejection storm: $\ge \text{FAILED\_AUTH\_THRESHOLD}$ (default: `5`) failed connections within 30s. |
+| **RULE-07** | `COMPROMISED_HOST` | **0.96** | Explicit host compromise / lateral propagation simulation alert (`BASE_ALERT_IMPACT = 35.0` risk points). |
 
-### 2.2 Dynamic Confidence Modifiers
+### 2.2 De-duplication & Recurrence State (`create_or_update_alert`)
 
-When an alert is updated or evaluated across consecutive ticks, the base confidence is adjusted dynamically:
-
-1. **Persistence & Recurrence ($C_{persist}$):**
-   When the same source device repeats an anomalous behavior across multiple ticks while an alert remains open (`NEW` or `INVESTIGATING`), confidence is boosted:
-   $$\text{Confidence} = \min\left(0.99, \text{Base} + 0.02 \times \log_2(\text{occurrence\_count})\right)$$
-   This ensures persistent threats converge toward near-certainty ($99\%$) without producing redundant alert rows.
-
-2. **Source Device Trust Factor ($C_{trust}$):**
-   - Untrusted / Unregistered source (`trust_score` $\le 30$): $+0.03$ confidence bonus (higher probability that unusual behavior is genuinely malicious).
-   - High-trust infrastructure (`trust_score` $\ge 85$, e.g., Core Router, Switch): $-0.05$ modifier triggering secondary verification before automated isolation.
+When an alert is evaluated across consecutive ticks for the same `(event_type, source_device)` while an alert remains open (`NEW` or `INVESTIGATING`):
+- The existing alert and `SecurityEvent` are updated in place instead of spawning duplicate rows (`occurrence_count += 1`, `last_seen = utcnow()`).
+- If Layer 2 ML scores/explanations are supplied for that tick, `ai_score`, `ai_confidence`, and `ai_explanation` are refreshed.
+- Base deterministic confidence remains anchored to the rule definition rather than drifting arbitrarily.
 
 ---
 
 ## 3. Layer 2: Machine Learning Anomaly Confidence
 
-The unsupervised ML engine evaluates high-dimensional flow feature vectors:
-$$\mathbf{x} = [\text{packet\_count}, \text{bytes}, \text{duration}, \text{bytes\_per\_second}, \text{is\_common\_port}, \dots]$$
+The unsupervised ML engine (`backend/app/ml/feature_extractor.py` & `model.py`) extracts **8 standardized features** per flow:
+$$\mathbf{x} = [\text{packet\_count}, \text{bytes}, \text{connection\_count}, \text{connection\_duration}, \text{unique\_destination\_ports}, \text{unique\_destination\_ips}, \text{failed\_connections}, \text{traffic\_rate}]$$
 
-### 3.1 Isolation Forest Anomaly Metric
+Role-partitioned `IsolationForest` models (`contamination = 0.02`, `random_state = 42`) are maintained for `endpoint`, `server`, `iot`, `network`, and `global` roles, evaluated against role baselines (`ROLE_BASELINES` in `explainer.py`).
 
-Isolation Forest isolates observations by randomly selecting a feature and splitting value:
-$$s(x, n) = 2^{-\frac{\mathbb{E}(h(x))}{c(n)}}$$
-where $h(x)$ is the path length of point $x$ in a tree of $n$ instances, and $c(n)$ is the average path length of unsuccessful searches in a Binary Search Tree (BST).
+### 3.1 Score Calibration & Model Limits
 
-- When $\mathbb{E}(h(x)) \to 0 \implies s \to 1$ (highly anomalous; isolated rapidly with few splits).
-- When $\mathbb{E}(h(x)) \to n - 1 \implies s \to 0$ (normal central distribution).
+`RoleBasedAnomalyDetector.predict()` converts scikit-learn `decision_function` output and dimensional boundary checks into a bounded score $s \in [0.0, 1.0]$:
+- **Outliers** (`raw_score < 0` or `pred_label == -1` or dimensional boundary violation): calibrated linearly into $[0.60, 0.95]$ and clipped to $[0.0, 1.0]$.
+- **Inliers** (`raw_score >= 0` without boundary violation): calibrated linearly into $[0.10, 0.45]$ (`min` floor `0.08`).
+- **Flag Threshold**: `is_anomalous = True` when `anomaly_score >= 0.58`.
+- **Advisory Boundary & Limitations**: Statistical anomaly scores indicate deviation from learned role distributions, **not** proof of malicious intent. Legitimate software updates or backup bursts can trigger elevated scores (false positives), whereas slow, low-volume exfiltration may remain inside normal density (false negatives). Isolated rogue flows are evaluated within an analyst-in-the-loop workflow.
 
 ### 3.2 Categorical Confidence Mapping
 
-The continuous anomaly score $s \in [0.0, 1.0]$ is translated into operator-friendly confidence tiers:
-
 | Anomaly Score Range | Categorical Confidence | Operational Interpretation |
 | :--- | :--- | :--- |
-| **Score $\ge 0.75$** | **High** | Strong ensemble consensus ($> 90\%$ of trees isolated the sample at shallow depth). High statistical significance outside the 95% confidence hyper-ellipsoid. |
-| **$0.55 \le \text{Score} < 0.75$** | **Medium** | Moderately deviated flow. Warranting analyst review or correlation with Layer 1 rule events. |
-| **Score $< 0.55$** | **Low** | Marginal deviation within normal traffic variance bounds. Filtered from high-priority alert queues. |
+| **Score $\ge 0.75$** | **High** | Strong ensemble isolation consensus or multi-feature extreme surge. |
+| **$0.55 \le \text{Score} < 0.75$** | **Medium** | Moderately deviated flow (`>= 0.58` flagged anomalous); warrants analyst inspection. |
+| **Score $< 0.55$** | **Low** | Normal baseline cluster variance. |
 
 ---
 
@@ -100,7 +93,7 @@ Every factor in the factor list originates from an independent, mutually exclusi
 3. **Cause 3: Identity / Unregistered Origin Deficit:**
    - $+20.0$ pts if node origin is `UNTRUSTED` (unregistered device communicating on network).
 4. **Cause 4: Remediation / Simulated Isolation Containment Credit:**
-   - $-20.0$ pts containment credit if `is_isolated` is true (attack propagation severed in Digital Twin).
+   - `-10.0` pts containment credit if `is_isolated` is true (attack propagation severed in Digital Twin).
 
 **Upper Normalization Cap**:
 $$\text{Risk Score} = \max\left(0.0, \min\left(100.0, \text{Risk}_{\text{raw}}\right)\right)$$
@@ -126,19 +119,21 @@ $$\text{Health Score} = \max\left(0.0, \min\left(100.0, 100.0 - P_{\text{total}}
 where:
 $$P_{\text{total}} = P_{\text{threats}} + P_{\text{suspicious}} + P_{\text{high\_risk}} + P_{\text{anomalies}} + P_{\text{offline}}$$
 
-### 6.1 Penalty Categories & Strict Caps
+### 6.1 Penalty Categories & Deduction Weights
 
-| Category | Description & Weights | Maximum Cap |
+In `calculate_network_health` (`backend/app/services/health_calculator.py`), raw category deductions are summed across 5 independent signals and clamped into $[0.0, 100.0]$:
+
+| Category | Exact Finding Weights (`calculate_network_health`) | Internal Category Ceiling Variable |
 | :--- | :--- | :---: |
-| **Active Threats ($P_{\text{threats}}$)** | Unresolved alerts (`NEW`, `INVESTIGATING`): Critical ($15.0$), High ($10.0$), Medium ($5.0$), Low ($2.0$) | **$35.0$ pts** |
-| **Suspicious Devices ($P_{\text{suspicious}}$)** | Compromised hosts ($15.0$ each), Suspicious hosts ($10.0$ each) | **$25.0$ pts** |
-| **High-Risk Nodes ($P_{\text{high\_risk}}$)** | Devices with $\text{Risk Score} \ge 70.0$ ($8.0$ each) | **$20.0$ pts** |
-| **Traffic Anomalies ($P_{\text{anomalies}}$)** | Recent anomalous flow records ($2.5$ each) | **$15.0$ pts** |
-| **Offline Devices ($P_{\text{offline}}$)** | Offline nodes: Critical ($10.0$), High ($6.0$), Medium/Low ($3.0$) | **$15.0$ pts** |
+| **Active Threats ($P_{\text{threats}}$)** | Unresolved alerts (`NEW`, `INVESTIGATING`): Critical (`15.0`), High (`10.0`), Medium (`5.0`), Low (`2.0`) | `35.0` pts |
+| **Suspicious / Rogue Devices ($P_{\text{suspicious}}$)** | Compromised (`15.0`), Suspicious (`10.0`), Isolated & unregistered (`10.0`) | `25.0` pts |
+| **High-Risk Nodes ($P_{\text{high\_risk}}$)** | Devices with `risk_score >= 70.0` (`8.0` each) | `20.0` pts |
+| **Traffic Anomalies ($P_{\text{anomalies}}$)** | Anomalous flows from non-isolated IPs (`2.5` per record) | `15.0` pts |
+| **Offline Devices ($P_{\text{offline}}$)** | Offline nodes: Critical (`10.0`), High (`6.0`), Medium/Low (`3.0`) | `15.0` pts |
 
 ### 6.2 Clamping & Status Labels
 
-- When extreme threats occur ($P_{\text{total}} > 100.0$), the score is clamped at $0.0$ (`CRITICAL`), and the UI explains: *"Health score is clamped at 0.0 because raw penalties totaled X pts, exceeding 100."*
+- When extreme threats occur ($P_{\text{total}} > 100.0$), the score is clamped at $0.0$ (`CRITICAL`), and the UI explains: *"Health score is clamped at 0.0 (minimum lower bound). Raw penalty sum is X pts, exceeding the 100-point ceiling."*
 - **$\ge 85.0$**: `HEALTHY` (Nominal operations, zero active high-severity threats)
 - **$70.0 - 84.9$**: `NEEDS ATTENTION` (Minor abnormalities or low-severity alerts)
 - **$50.0 - 69.9$**: `AT RISK` (Active port scans, multiple suspicious endpoints, or elevated anomaly counts)
@@ -149,18 +144,12 @@ $$P_{\text{total}} = P_{\text{threats}} + P_{\text{suspicious}} + P_{\text{high\
 When a compromised or suspicious endpoint is isolated within the Digital Twin (`is_isolated = True`), NetGuardian applies remediation credits across both the individual device and overall network health:
 
 1. **Individual Device Containment Credit**:
-   The host receives an explicit $-20.0\text{ pts}$ containment credit in its factor formulation:
-   $$\text{Risk Score} = \max\left(0.0, \min\left(100.0, \text{Risk}_{\text{raw}} - 20.0\right)\right)$$
-   This immediately reflects the severance of lateral attack vectors from that endpoint.
+   The host receives an explicit `-10.0` pts containment credit in `calculate_device_risk_breakdown`:
+   $$\text{Risk Score} = \max\left(0.0, \min\left(100.0, \text{Risk}_{\text{raw}} - 10.0\right)\right)$$
+   coupled with all active alerts for that IP transitioning to `CONTAINED`.
 
-2. **Network Health Containment Credit & Penalty Relief**:
-   In the Network Health calculation (`calculate_network_health` in `backend/app/services/health_calculator.py`), isolating a device triggers three concurrent remediation effects:
-   - **Alert Transition**: Associated open alerts transition from active (`NEW`/`INVESTIGATING`) to `CONTAINED`, removing their active threat deduction (recovering up to $15.0\text{ pts}$ per alert).
-   - **Traffic Flow Silencing**: Synthetic and monitored anomalous flows originating from isolated IPs are excluded from the active anomaly query (`~TrafficRecord.source_ip.in_(isolated_ips)`), eliminating the anomalous flow penalty ($2.5\text{ pts}$ per flow).
-   - **High-Risk Threshold Recovery**: The $-20.0\text{ pts}$ device containment credit typically reduces device risk below the $70.0\text{ pt}$ high-risk threshold, extinguishing the $8.0\text{ pt}$ high-risk node deduction.
-   - **Containment Credit Reporting Term**: The report breakdown explicitly reports the awarded containment credit ($+C_{\text{containment}}$), reflecting lateral risk elimination:
-     $$\text{Effective Health} = \max\left(0.0, \min\left(100.0, 100.0 - P_{\text{threats}} - P_{\text{suspicious}} - P_{\text{high\_risk}} - P_{\text{anomalies}} - P_{\text{offline}} + C_{\text{containment}}\right)\right)$$
-   - **Residual Inventory Responsibility**: If an unregistered/rogue host remains on the subnet (even though isolated), a $10.0\text{ pt}$ deduction remains under $P_{\text{suspicious}}$, accurately reflecting unauthorized physical hardware presence until formal administrative decommissioning.
+2. **Network Health Penalty Relief & Residual Rogue Accounting**:
+   Isolating a host transitions its open alerts to `CONTAINED` (removing threat penalties up to `15.0` pts per alert) and excludes its IP from active anomaly queries (`~TrafficRecord.source_ip.in_(isolated_ips)`), eliminating `2.5` pts per flow. If the host is unregistered (`is_registered == False`), a `10.0` pt deduction remains in $P_{\text{suspicious}}$ until formal decommissioning so health drops from `100.0` to `90.0` ("Risk reduced"), rather than falsely returning to `100.0`.
 
 
 ---
@@ -205,8 +194,25 @@ where:
 
 ### 7.4 Simulated Isolation & Path Severance
 1. **Link Severance**: Incident edges in the Digital Twin graph are deactivated (`active = False`), reducing reachable nodes from $N \to 0$ (100% path severance).
-2. **Containment Credit**: Device receives a $-20.0\text{ pts}$ containment credit in its risk score breakdown.
+2. **Containment Credit**: Device receives a `-10.0` pts containment credit in its risk score breakdown (`calculate_device_risk_breakdown`).
 3. **Event Lifecycle Update**: All open alerts and security events associated with the device automatically transition to `CONTAINED`.
 4. **Traffic Silencing**: The synthetic traffic engine suppresses all flow synthesis originating from or destined to the isolated IP.
 5. **Exact Action Feedback**:
    `"SIMULATED ACTION — [device] isolated. Potential attack path interrupted. No real network changes were performed."`
+
+---
+
+## 8. Role-Specific Baseline Distributions (`explainer.py`)
+
+Normal flow baseline expectations calibrated per device role (`ROLE_BASELINES` in `backend/app/ml/explainer.py`):
+
+| Feature Name | `endpoint` | `server` | `iot` | `network` | `default` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `packet_count` | `22.0` | `45.0` | `65.0` | `40.0` | `25.0` |
+| `bytes` | `14000.0` | `35000.0` | `45000.0` | `30000.0` | `15000.0` |
+| `connection_count` | `4.0` | `6.0` | `2.0` | `8.0` | `3.0` |
+| `connection_duration` | `1.0` | `1.5` | `0.6` | `0.5` | `0.8` |
+| `unique_destination_ports` | `2.0` | `1.2` | `1.0` | `2.0` | `1.5` |
+| `unique_destination_ips` | `1.5` | `2.0` | `1.0` | `2.8` | `1.5` |
+| `failed_connections` | `0.05` | `0.05` | `0.0` | `0.05` | `0.05` |
+| `traffic_rate` | `20000.0` | `25000.0` | `35000.0` | `25000.0` | `15000.0` |

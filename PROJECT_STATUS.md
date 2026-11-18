@@ -1,12 +1,11 @@
 # NetGuardian — Project Status
 
 ## Status Summary
-- **Current Phase**: Phase 8 — Analytics and Reporting (Fully Implemented, Server-Side SQL Aggregation, Light-Theme Accessible Recharts, Time-Range & Source Filters, NetGuardian Security Report Generation, Multi-Page ReportLab PDF with Running Page Numbers, RBAC & Audit Logging, 50,000 Record Benchmark Verified, 98/98 Pytest Suites Passing + Real Playwright E2E Suite)
-- **Design Standard**: Strictly Light Theme Only (white surfaces `#ffffff`/`#f8fafc`, slate borders `#e2e8f0`, dark text `#0f172a`, zero neon/glow)
-- **Backend Status**: 98/98 Automated Pytest Suites Passing (100% success rate across 11 test suites in 235.01s)
-- **E2E Browser Status**: Real Chromium Playwright E2E suites passing with all screenshots captured & preserved in `backend/tests/screenshots/` and artifacts directory
-- **Frontend Status**: Production build verified (`vite build` succeeded with 0 errors)
-- **Operational Mode**: MODE: SIMULATION / MODE: LIVE MONITORING visible across all views; all telemetry tagged SIMULATED, OBSERVED, DETECTED, and HYPOTHETICAL
+- **Current Phase**: Phase 10 — Final Polish, Documentation & Viva Material (Completed — No Uncommitted New Product Features; Working Tree Uncommitted per No-Push Rule)
+- **Design Standard**: Strictly Light Theme Only (`#f8fafc` / `#ffffff`, slate borders `#e2e8f0`, dark text `#0f172a`, `:focus-visible` outlines, responsive at `>= 768px` tablet width, in-app `Help` page & glossary tooltips)
+- **Backend & Suite Status (`docs/test_output_phase10.txt`)**: **`100% PASSED (130/130 in unified pytest run with zero ignores)`** with **`0 failures`**, **`0 deselected`**, **`0 ignored`** (`EXIT=0`). The 9 superseded legacy playwright files were removed and `--ignore` flags removed from `pytest.ini`. Backend code coverage: **`88%`** total (`live_collector.py` 97%, `settings.py` 90%, `health_calculator.py` 95%, `explainer.py` 94%, `reports.py` 93%, `scenario_manager.py` 98%). Complete database isolation verified (`netguardian.db` SHA-256 unchanged before and after run).
+- **Frontend Status**: Production build verified (`vite build` succeeded in `7.19s` with `0` errors)
+- **Operational Mode**: `MODE: SIMULATION` / `MODE: LIVE MONITORING` visible across all views; all telemetry tagged `SIMULATED`, `OBSERVED`, `DETECTED`, and `HYPOTHETICAL`
 
 ---
 
@@ -23,8 +22,8 @@
 | **Phase 7A** | Dashboard, Settings, System Status (Real Engine Data, KPI Cards, Health Breakdown, Mini Topology, Needs Attention List, Latest AI Card, Guidance Card, Reliable Polling, Traffic Pause/Resume/Step Controls, Subsystem Probes with Reasons, Analyst Read-Only Settings, Server Notification State, Friendly Offline States) | ✅ Completed & Verified |
 | **Phase 7B** | Live Mode, Guided Demo, Reset, Demo Mode (Metadata-Only Live Collector, Zero Payload Stored Invariant, Fallback to Simulation, 12-Step Guided Demo with Page Transitions, Demo Reset to Baseline, Demo Presentation Mode, Distinct Tags) | ✅ Completed & Verified |
 | **Phase 8** | Reporting & Analytics (Server-Side SQL Telemetry Aggregations, Recharts Accessible Light Theme, Global Range & Source Filters, NetGuardian Security Report, ReportLab Multi-Page PDF Engine with NumberedCanvas, Audit Logging, Benchmark Timings) | ✅ Completed & Verified |
-| **Phase 9** | Automated Testing & Integration Verification (Backend pytest, E2E Flow, Build Verification) | Pending |
-| **Phase 10** | Polish, Documentation & Viva Preparation (Academic Report, Diagrams, Guides, Slides) | Pending |
+| **Phase 9** | Automated Testing & Integration Verification (117+ tests, Security Audit, XSS/CSP, Perf Audit, 17-Step Flow) | ✅ Completed & Verified |
+| **Phase 10** | Polish, Documentation & Viva Preparation (768px Tablet Polish, Help/Tooltips, OpenAPI + `API.md`, `METHODOLOGY` Parity, 11 Diagrams, 14-Ch Report, 42 Viva Q&As) | ✅ Completed & Verified |
 
 ---
 
@@ -113,7 +112,7 @@
    - AI-only alerts require high score ($\ge 0.75$) and 2 consecutive 3-tick evaluation windows before alert escalation.
 6. **Graceful Fallback & Model Card in UI**:
    - Missing/corrupted model fallback: status shows `UNAVAILABLE`, rules continue uninterrupted.
-   - Model Card on Settings page: displays architecture (`IsolationForest(n_estimators=100)`), 8 features, training timestamp, synthetic validation metrics (Precision 93.3%, Recall 66.4%, F1 77.6%), and operational limitations.
+   - Model Card on Settings page: displays architecture (`IsolationForest(n_estimators=100)`), 8 features, training timestamp, synthetic validation metrics (Precision 94.9%, Recall 67.6%, F1 79.0%), and operational limitations.
    - Threat Details modal: displays AI Assessment banner, anomaly score, confidence, dynamic reasons, model metadata, and advisory disclaimer.
 7. **Automated Verification**:
    - `backend/tests/test_phase4.py`: 7/7 acceptance checks passing.

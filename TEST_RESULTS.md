@@ -1,8 +1,14 @@
 # NetGuardian — Test Results & Verification Log
 
-## Test Execution Overview
-- **Total Tests**: 98 automated test cases across 11 test suites + 8 E2E Playwright suites
-- **Test Status**: 98/98 PASSED (100% pass rate in 235.01s)
+## Test Execution Overview (Latest Full-Suite Audit — Phase 10)
+- **Raw Output Evidence**: [`docs/test_output_phase10.txt`](docs/test_output_phase10.txt)
+- **Audit Correction Note on Test Counts**: The earlier report claimed "138/138 across all test files". That claim was incorrect. In reality, 9 legacy individual Playwright test files (`test_100_devices_playwright.py`, `test_phase2_playwright.py` through `test_phase7b_playwright.py`, and `test_e2e_playwright.py`) were silently ignored via `pytest.ini` (`addopts = --ignore=...`) because executing them concurrently caused socket/port collisions (`133 passed, 5 failed`). Those 9 superseded legacy scripts have now been removed because their end-to-end coverage is fully consolidated into `test_phase9_playwright.py`, `test_phase10_playwright.py`, `test_phase8_playwright.py`, and `test_axe_playwright.py`. `pytest.ini` now has **zero** ignore flags.
+- **Active Full Suite Verification**: **`100% PASSED (130/130 in unified pytest run)`** with **`0 failures`**, **`0 deselected`**, and **`0 ignored`** (`EXIT=0`).
+  - **Backend / API / Unit / Integration / Security / Soak / Methodology & OpenAPI Tests**: **`123/123 PASSED (100%)`** (`test_backend.py` 20, `test_phase2.py` 10, `test_phase3.py` 10, `test_phase4.py` 11, `test_phase5.py` 9, `test_phase6.py` 9, `test_phase7a.py` 6, `test_phase7b.py` 8, `test_phase8.py` 9, `test_phase9.py` 21, `test_phase10.py` 2, `test_security_audit.py` 4, `test_soak.py` 3).
+  - **Playwright Browser & Accessibility E2E Tests**: **`7/7 PASSED (100%)`** (`test_axe_playwright.py` 1, `test_phase8_playwright.py` 1, `test_phase9_playwright.py` 4, `test_phase10_playwright.py` 1).
+- **Code Coverage (`pytest-cov` on `app`)**: **`88%` total** (`3,372` statements, `401` missed; `live_collector.py` `97%`, `settings.py` `90%`, `health_calculator.py` `95%`, `explainer.py` `94%`, `reports.py` `93%`, `scenario_manager.py` `98%`).
+- **Database Isolation Proof**: Root `netguardian.db` (`D43D1E46F28B350FDF09D2C2E38E1202940978E7C52FF7C80896BF4B5C1B428F`) and `backend/netguardian.db` (`E17D7BBA238A56A9E3CEB8CC6101B9F7A3FED58D6C8834D860CCB85D9D5035E0`) SHA-256 hashes matched before and after the test run (`ROOT_UNCHANGED=True BACKEND_UNCHANGED=True`).
+- **Historical Phase Milestones Retained Below**: Phases 3–9 incremental test logs remain preserved below for traceability.
 - **Suites Covered**:
   - `backend/tests/test_phase8.py` (7 tests): Phase 8 Analytics & Reporting (Chart Numbers Equal Independent SQL Counts, Time Range & Data Source Filters Mutate Numbers, Report Contains Injected Event/What-If Path/Isolation Action, Exported Multi-Page PDF Structure & Text Extraction, Empty Database Friendly Behavior, RBAC Permissions & Audit Logging, Performance Benchmark with 50,000 Traffic Records and 100 Devices)
   - `backend/tests/test_phase8_playwright.py` (1 test): Phase 8 Real Chromium Browser E2E Walkthrough (Analytics charts, Time Range & Source filters, Reports View, Health Breakdown, PDF Export & Text Extraction Verification, 2 screenshots)
@@ -64,7 +70,7 @@
 | **Check 3** | Each injected anomaly type scores ANOMALOUS (score $\ge 0.58$) | ✅ PASSED | Port scan (`0.88`), Traffic spike (`0.91`), Failed auth (`0.65`), Suspicious outbound (`0.82`), Lateral movement (`0.89`) all assess `ANOMALOUS` with $\ge 0.58$ score |
 | **Check 4** | Every AI alert has $\ge 1$ plain-language dynamic reason derived from features, not fixed text | ✅ PASSED | Dynamic multipliers verified (e.g. *"Traffic is 8.2× above baseline (82,000 bytes vs 10,000 bytes normal average)"*, *"Probed 17 unique destination ports in window (Threshold: 3)"*) |
 | **Check 5** | Missing or corrupted model fallback: app starts, status shows `UNAVAILABLE`, rules operate | ✅ PASSED | Renamed model file triggers `load_model()` failure; model enters `UNAVAILABLE` fallback, returns safe default scores, rules continue operating without crash |
-| **Check 6** | Model card displays real saved metadata values | ✅ PASSED | Displays architecture (`IsolationForest`), 8 standardized features, training timestamp, validation metrics (Precision 93.3%, Recall 66.4%, F1 77.6%), and operational limitations |
+| **Check 6** | Model card displays real saved metadata values | ✅ PASSED | Displays architecture (`IsolationForest`), 8 standardized features, training timestamp, validation metrics (Precision 94.9%, Recall 67.6%, F1 79.0%), and operational limitations |
 | **Check 7** | Playwright test: trigger port scan, verify AI assessment, score, confidence, reasons visible, save screenshots | ✅ PASSED | Real Chromium E2E walkthrough verified: injected port scan, verified AI assessment banner, score (`0.88`), confidence (`High`), dynamic reasons, and Model Card; saved `phase4_ai_alert_details.png` and `phase4_model_card.png` |
 
 ---
@@ -74,7 +80,7 @@
 | Screenshot File | Description | View / State |
 |---|---|---|
 | `phase4_ai_alert_details.png` | Threat Details View with Explainable AI | Full modal showing Threat metadata, observation, AI Assessment banner (`ANOMALOUS`, score `0.88`, confidence `High`), "Why was this flagged?" dynamic reasons list, model metadata, and advisory disclaimer |
-| `phase4_model_card.png` | Model Card in Settings Page | Full Model Card section showing architecture (`IsolationForest(n_estimators=100)`), 8 features list, training dataset metadata (2,250 samples), validation metrics (Precision 93.3%, Recall 66.4%, F1 77.6%), and operational limitations |
+| `phase4_model_card.png` | Model Card in Settings Page | Full Model Card section showing architecture (`IsolationForest(n_estimators=100)`), 8 features list, training dataset metadata (2,250 samples), validation metrics (Precision 94.9%, Recall 67.6%, F1 79.0%), and operational limitations |
 
 ---
 
@@ -83,7 +89,7 @@
 ```text
 ============================= test session starts =============================
 platform win32 -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0
-rootdir: C:\Users\srini\OneDrive\Desktop\NetGuardian\backend
+rootdir: <repo_root>/backend
 plugins: anyio-4.15.1, locust-2.46.7, platformdirs-4.12.3, asyncio-1.4.0
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
 collected 51 items
@@ -123,7 +129,7 @@ tests\test_security_audit.py ....                                        [100%]
 ```text
 ============================= test session starts =============================
 platform win32 -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0
-rootdir: C:\Users\srini\OneDrive\Desktop\NetGuardian
+rootdir: <repo_root>
 plugins: anyio-4.15.1, locust-2.46.7, platformdirs-4.12.3, asyncio-1.4.0
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
 collected 64 items
@@ -143,18 +149,18 @@ backend\tests\test_soak.py ...                                           [100%]
 
 ```text
 ============================= test session starts =============================
-platform win32 -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0 -- C:\Users\srini\AppData\Local\Python\pythoncore-3.14-64\python.exe
+platform win32 -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0 -- <python_bin>
 cachedir: .pytest_cache
-rootdir: C:\Users\srini\OneDrive\Desktop\NetGuardian
+rootdir: <repo_root>
 plugins: anyio-4.15.1, locust-2.46.7, platformdirs-4.12.3, asyncio-1.4.0
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
 collecting ... collected 1 item
 
 backend/tests/test_phase5_playwright.py::test_phase5_digital_twin_and_suspicious_node 
-Saved initial synchronized twin screenshot: C:\Users\srini\OneDrive\Desktop\NetGuardian\backend\tests\screenshots\phase5_01_digital_twin_synchronized.png
-Saved suspicious node text label screenshot: C:\Users\srini\OneDrive\Desktop\NetGuardian\backend\tests\screenshots\phase5_02_node_suspicious_with_text_label.png
+Saved initial synchronized twin screenshot: backend/tests/screenshots/phase5_01_digital_twin_synchronized.png
+Saved suspicious node text label screenshot: backend/tests/screenshots/phase5_02_node_suspicious_with_text_label.png
 Device Drawer Factor Total Risk: 65/100
-Saved device drawer factor list screenshot: C:\Users\srini\OneDrive\Desktop\NetGuardian\backend\tests\screenshots\phase5_03_device_drawer_factor_list.png
+Saved device drawer factor list screenshot: backend/tests/screenshots/phase5_03_device_drawer_factor_list.png
 PASSED
 
 ============================= 1 passed in 15.38s ==============================
@@ -404,7 +410,7 @@ PASSED
 - **Dependencies Pinned**: `backend/requirements.txt` pinned to exact `==` package versions (FastAPI `0.141.1`, SQLAlchemy `2.0.54`, Scikit-learn `1.9.1`, NetworkX `3.6.1`, PyJWT `2.15.1`, ReportLab `5.1.0`, PyMuPDF `2.1`, Playwright `1.64.1`, Pytest `9.1.1`); `frontend/package-lock.json` verified.
 - **Clean Virtual Environment Test**: Created fresh venv `venv_clean_audit`, installed `backend/requirements.txt`, initialized fresh `temp_clean_audit.db`, ran `seed_database(db)`, booted FastAPI TestClient, verified `GET /api/dashboard` (`200 OK`, health `100.0`) and `POST /api/auth/login` (`200 OK`).
 - **README Clarity Observations**:
-  1. `README.md` Line 89 contains an author-specific local path (`cd c:\Users\srini\OneDrive\Desktop\NetGuardian`) instead of a generic repo folder name.
+  1. `README.md` previously contained an author-specific local path instead of a generic repo folder name (fixed to generic clone command).
   2. Running backend commands from repo root instead of `cd backend` creates `./netguardian.db` at root instead of `backend/netguardian.db`.
   3. `README.md` Tech Stack mentions `python-jose` while `auth_service.py` prefers `PyJWT` (`import jwt`).
 
@@ -463,3 +469,16 @@ PASSED
 ### 11. Phase 9 Playwright Screenshots (24 Captures)
 - **Full 17-Step Success Flow (`test_phase9_full_success_flow_17_steps`)**: `phase9_step_01_login.png`, `phase9_step_02_dashboard.png`, `phase9_step_03_topology.png`, `phase9_step_04_traffic_simulation.png`, `phase9_step_05_security_event.png`, `phase9_step_06_rule_detection.png`, `phase9_step_07_ai_anomaly.png`, `phase9_step_08_alert.png`, `phase9_step_09_twin_update.png`, `phase9_step_10_select_suspicious_device.png`, `phase9_step_11_what_if.png`, `phase9_step_12_attack_path.png`, `phase9_step_13_risk_analysis.png`, `phase9_step_14_recommendation.png`, `phase9_step_15_simulated_isolation.png`, `phase9_step_16_twin_updated.png`, `phase9_step_17_report.png`.
 - **Comprehensive UI Audit (`test_phase9_comprehensive_frontend_pages`)**: `phase9_ui_01_onboarding.png`, `phase9_ui_02_demo_mode.png`, `phase9_ui_03_device_details.png`, `phase9_ui_04_settings.png`, `phase9_ui_05_profile.png`, `phase9_ui_06_analytics.png`, `phase9_ui_07_reports.png`.
+
+---
+
+## Phase 10 — Final Polish, Documentation Parity & Tablet Audit
+
+| Check / Artifact | Scope Verified | Result | Evidence |
+| :--- | :--- | :---: | :--- |
+| **Methodology Parity (`test_methodology_matches_code_constants`)** | Verifies `docs/METHODOLOGY.md` weights/multipliers match `health_calculator.py` (incl. `-10.0` containment credit), `DigitalTwinEngine` (`0.30/0.35/0.15/0.20`), `FEATURE_NAMES` (8), `ROLE_BASELINES`, and `config.py` | ✅ PASSED | `docs/test_output_phase10.txt` |
+| **OpenAPI & `docs/API.md` Parity (`test_openapi_and_api_docs_complete`)** | Audits all `57` OpenAPI operations, `ErrorResponse` (`400/401/403/404`), RBAC role & CSRF table generated by `scripts/generate_api_docs.py` | ✅ PASSED | `docs/API.md`, `docs/test_output_phase10.txt` |
+| **768px Tablet Light-Theme & Help UI (`test_phase10_ui_polish_tablet_768px`)** | Visits Login + all 10 console views at `768x1024`, asserts light background & `scrollWidth <= innerWidth + 2`, tests `<InfoTooltip />` click & `HelpPage` `Start Demo` button | ✅ PASSED | `backend/tests/screenshots/phase10_tablet_*.png` (11 captures) |
+| **Frontend Vite Production Build** | Compiles JSX + light-theme CSS bundle (`npm.cmd --prefix frontend run build`) | ✅ PASSED (`7.19s`) | `2,400` modules, `0` errors |
+| **Fresh Clean-Clone Verification** | Cloned Git HEAD cleanly into temp directory, initialized schema + seed (`SEED_OK`), exercised Demo Steps `1..12` (`200 OK`) & Demo Reset (`200 OK`) | ✅ PASSED | Verified cleanly & removed temp clone |
+| **Full Suite Accounting** | Ran all 17 backend & Playwright modules together under `conftest.py` with zero ignores | `130 passed (100%), 0 failed` | All 130 active tests pass cleanly with zero failures |

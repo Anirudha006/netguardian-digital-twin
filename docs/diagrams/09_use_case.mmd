@@ -1,0 +1,19 @@
+flowchart LR
+    ADMIN["Administrator (ADMIN)"]
+    ANALYST["Security Analyst (ANALYST)"]
+
+    subgraph NetGuardian Platform
+        UC1(["Manage Users & Roles"])
+        UC2(["Add / Delete Inventory Devices"])
+        UC3(["Tune Thresholds & Toggle Live Mode"])
+        UC4(["Inspect Append-Only Audit Logs"])
+        UC5(["Reset Demo & Lab Baseline"])
+        UC6(["Triage Alerts & Read AI Reasons"])
+        UC7(["Inspect Digital Twin & Device Drawer"])
+        UC8(["Run What-If & Simulated Isolation"])
+        UC9(["View SQL Analytics & Export PDF Report"])
+    end
+
+    ADMIN --> UC1 & UC2 & UC3 & UC4 & UC5
+    ADMIN -.-> UC6 & UC7 & UC8 & UC9
+    ANALYST --> UC6 & UC7 & UC8 & UC9

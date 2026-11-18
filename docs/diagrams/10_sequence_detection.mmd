@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant NET as Campus Network / Sim
+    participant COL as Collector (Metadata)
+    participant FE as Feature Extractor (8D)
+    participant DET as Rule & AI Engine
+    participant DB as SQLite DB + Triggers
+    participant TWIN as Digital Twin
+    participant UI as Analyst Dashboard
+
+    NET->>COL: Packet Headers / Synthetic Flow
+    COL->>DB: Store L3/L4 Record (SIMULATED or OBSERVED)
+    COL->>FE: Aggregate 30s Window Features
+    FE->>DET: [packets, bytes, conns, dur, u_ports, u_ips, fails, rate]
+    DET->>DET: Run 6 Rules + Role Isolation Forest
+    DET->>DB: Deduplicate/Create SecurityEvent + Alert + Reasons
+    DB->>TWIN: Sync Node Status & Recalculate Risk/Health
+    UI->>DB: Poll /api/dashboard & /api/digital-twin/topology
+    DB-->>UI: Degraded Health + Highlighted Rogue Node + AI Card

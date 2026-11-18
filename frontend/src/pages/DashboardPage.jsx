@@ -9,6 +9,7 @@ import KPICards from '../components/kpi/KPICards';
 import HealthGauge from '../components/kpi/HealthGauge';
 import TopologyGraph from '../components/topology/TopologyGraph';
 import DeviceDrawer from '../components/device/DeviceDrawer';
+import InfoTooltip from '../components/common/InfoTooltip';
 
 // Severity badge
 function SevBadge({ s }) {
@@ -361,7 +362,7 @@ export default function DashboardPage({ onNavigate, onOpenDemo }) {
 
       {/* KPI CARDS (Task 1) */}
       {loading && !dash ? (
-        <div style={{ color: '#94a3b8', fontSize: '0.8125rem', padding: '32px 0', textAlign: 'center' }}>Loading dashboard telemetry…</div>
+        <div style={{ color: '#64748b', fontSize: '0.8125rem', padding: '32px 0', textAlign: 'center' }}>Loading dashboard telemetry…</div>
       ) : (
         <KPICards kpis={dash?.kpis} />
       )}
@@ -380,6 +381,7 @@ export default function DashboardPage({ onNavigate, onOpenDemo }) {
             <div className="ng-card-title" style={{ marginBottom: 12 }}>
               <Brain size={14} color="#7c3aed" />
               Latest AI Anomaly Detection
+              <InfoTooltip term="anomaly_score" compact />
               <span style={{
                 marginLeft: 'auto',
                 fontSize: '0.7rem',
@@ -411,7 +413,7 @@ export default function DashboardPage({ onNavigate, onOpenDemo }) {
                 ))}
               </ul>
             </div>
-            <div style={{ fontSize: '0.675rem', color: '#94a3b8', marginTop: 8, fontStyle: 'italic' }}>
+            <div style={{ fontSize: '0.675rem', color: '#64748b', marginTop: 8, fontStyle: 'italic' }}>
               Anomalies indicate statistical deviations from baseline, not confirmed malicious activity.
             </div>
           </div>
@@ -501,7 +503,7 @@ export default function DashboardPage({ onNavigate, onOpenDemo }) {
                   onMouseLeave={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.background = '#f8fafc'; }}
                 >
                   <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#334155' }}>{ev.label}</div>
-                  <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: 2 }}>{ev.desc}</div>
+                  <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: 2 }}>{ev.desc}</div>
                 </button>
               ))}
             </div>
@@ -515,6 +517,7 @@ export default function DashboardPage({ onNavigate, onOpenDemo }) {
               <h2 style={{ fontSize: '0.9375rem', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Layers size={16} color="#2563eb" />
                 Mini Topology Map (Digital Twin)
+                <InfoTooltip term="digital_twin" />
               </h2>
               <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 2 }}>
                 Live synchronized topology. Click any device to inspect details or run What-If.

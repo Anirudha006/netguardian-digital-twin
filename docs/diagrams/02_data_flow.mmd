@@ -1,0 +1,21 @@
+flowchart LR
+    SRC["Network Source (Simulated Generator OR Live Mirror Port)"]
+    COL["Collector (Metadata Extraction - Zero Payload)"]
+    TAG["Provenance Tagger (SIMULATED vs OBSERVED)"]
+    DB_TR[("traffic_records Table")]
+    FEAT["Feature Extractor (8 Standardized Metrics)"]
+    RULES["Rule Engine (PORT_SCAN, UNKNOWN, SPIKE, AUTH, OUTBOUND, CRIT_DB)"]
+    ML["Isolation Forest + Role Baseline Explainer"]
+    ALERT[("alerts & security_events Tables")]
+    CALC["Explainable Health & Risk Calculator"]
+    TWIN["Digital Twin Graph Sync"]
+    VIZ["Dashboard, Analytics Charts & PDF Report"]
+
+    SRC --> COL --> TAG --> DB_TR
+    DB_TR --> FEAT
+    FEAT --> RULES
+    FEAT --> ML
+    RULES --> ALERT
+    ML --> ALERT
+    ALERT --> CALC --> TWIN --> VIZ
+    DB_TR -->|"Server SQL GROUP BY"| VIZ

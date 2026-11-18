@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import DeviceDrawer from '../components/device/DeviceDrawer';
 import TopologyGraph from '../components/topology/TopologyGraph';
+import InfoTooltip from '../components/common/InfoTooltip';
 
 function SevBadge({ v }) {
   if (v >= 75) return <span className="badge badge-high">🔴 HIGH</span>;
@@ -208,6 +209,7 @@ export default function DevicesPage({ onNavigate }) {
             </div>
             
             <select
+              aria-label="Filter devices by type"
               className="ng-select"
               style={{ width: 170 }}
               value={filterType}
@@ -220,6 +222,7 @@ export default function DevicesPage({ onNavigate }) {
             </select>
 
             <select
+              aria-label="Filter devices by status"
               className="ng-select"
               style={{ width: 170 }}
               value={filterStatus}
@@ -233,7 +236,7 @@ export default function DevicesPage({ onNavigate }) {
           </div>
 
           {/* Table */}
-          <div className="ng-table-wrap">
+          <div className="ng-table-wrap table-scroll">
             <table className="ng-table">
               <thead>
                 <tr>
@@ -243,9 +246,9 @@ export default function DevicesPage({ onNavigate }) {
                   <th>Type</th>
                   <th>OS / Firmware</th>
                   <th>Criticality</th>
-                  <th>Trust Level</th>
+                  <th>Trust Level <InfoTooltip term="trust_score" compact /></th>
                   <th>Status</th>
-                  <th>Risk Score</th>
+                  <th>Risk Score <InfoTooltip term="risk_score" compact /></th>
                   <th>Actions</th>
                 </tr>
               </thead>

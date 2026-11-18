@@ -1,7 +1,7 @@
 ============================= test session starts =============================
-platform win32 -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0 -- C:\Users\srini\AppData\Local\Python\pythoncore-3.14-64\python.exe
+platform win32 -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0 -- <python-env>\python.exe
 cachedir: .pytest_cache
-rootdir: C:\Users\srini\OneDrive\Desktop\NetGuardian
+rootdir: C:\Projects\NetGuardian
 configfile: pytest.ini
 testpaths: backend/tests
 plugins: anyio-4.15.1, locust-2.46.7, platformdirs-4.12.3, asyncio-1.4.0
@@ -87,11 +87,11 @@ backend/tests/test_soak.py::test_soak_busy_traffic_zero_alerts PASSED    [100%]
 
 ============================== warnings summary ===============================
 ..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\fastapi\testclient.py:1
-  C:\Users\srini\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  <python-env>\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
 ..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\starlette\testclient.py:53
-  C:\Users\srini\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+  <python-env>\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
     _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

@@ -142,6 +142,17 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "object-src 'none'; "
+        "base-uri 'self'; "
+        "script-src 'self'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "font-src 'self' data:; "
+        "img-src 'self' data: blob:; "
+        "connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; "
+        "frame-ancestors 'none'"
+    )
     return response
 
 # Global Friendly Error Handlers (never leak raw stack traces)
@@ -165,21 +176,43 @@ async def global_exception_handler(request: Request, exc: Exception):
         }
     )
 
-# Register API Routers
-app.include_router(auth_router)
-app.include_router(dashboard_router)
-app.include_router(devices_router)
-app.include_router(traffic_router)
-app.include_router(alerts_router)
-app.include_router(digital_twin_router)
-app.include_router(simulation_router)
-app.include_router(analytics_router)
-app.include_router(reports_router)
-app.include_router(settings_router)
-app.include_router(collector_router)
+# Register API Routers with shared OpenAPI error response contracts
+from pydantic import BaseModel
 
-@app.get("/")
+
+class ErrorResponse(BaseModel):
+    detail: str
+    status_code: int
+
+
+class RootStatusResponse(BaseModel):
+    project: str
+    tagline: str
+    version: str
+    status: str
+    system_mode: str
+    docs_url: str
+    redoc_url: str
+
+
+COMMON_ERROR_RESPONSES = {
+    400: {"model": ErrorResponse, "description": "Bad request / validation rule violation"},
+    401: {"model": ErrorResponse, "description": "Missing or invalid JWT / session credentials"},
+    403: {"model": ErrorResponse, "description": "Insufficient role permissions (RBAC) or failed CSRF validation"},
+    404: {"model": ErrorResponse, "description": "Requested resource not found"},
+}
+
+for _r in [
+    auth_router, dashboard_router, devices_router, traffic_router,
+    alerts_router, digital_twin_router, simulation_router, analytics_router,
+    reports_router, settings_router, collector_router,
+]:
+    app.include_router(_r, responses=COMMON_ERROR_RESPONSES)
+
+
+@app.get("/", response_model=RootStatusResponse, tags=["System Status"])
 def root():
+    """Return service banner, version metadata, active operating mode, and OpenAPI documentation URLs."""
     return {
         "project": "NetGuardian",
         "tagline": "See your network. Understand the risk. Simulate the threat. Protect the system.",
