@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import Navbar from './components/layout/Navbar';
 import LoginPage from './pages/LoginPage';
@@ -15,6 +15,7 @@ import HelpPage from './pages/HelpPage';
 import GuidedDemoModal from './components/demo/GuidedDemoModal';
 import OnboardingModal from './components/common/OnboardingModal';
 import { api } from './services/api';
+import { playBreachAlarm } from './utils/audioAlarm';
 
 // Global Toast Notification Helper
 let _setToasts;
@@ -44,6 +45,78 @@ function ToastContainer() {
           </button>
         </div>
       ))}
+    </div>
+  );
+}
+
+// Emergency Breach Warning Alert Banner
+function BreachAlertBanner({ alert, onDismiss, onInvestigate, onSimulate }) {
+  if (!alert) return null;
+  return (
+    <div style={{
+      background: 'linear-gradient(90deg, #991b1b 0%, #b91c1c 50%, #991b1b 100%)',
+      color: '#ffffff',
+      padding: '10px 20px',
+      boxShadow: '0 4px 20px rgba(185, 28, 28, 0.45)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 16,
+      zIndex: 900,
+      borderBottom: '2px solid #f87171'
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{
+          width: 36, height: 36, borderRadius: '50%',
+          background: 'rgba(255, 255, 255, 0.2)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: '1.25rem', flexShrink: 0
+        }}>
+          🚨
+        </div>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span style={{
+              background: '#fef2f2', color: '#991b1b',
+              fontSize: '0.675rem', fontWeight: 800, padding: '2px 8px', borderRadius: 4, textTransform: 'uppercase'
+            }}>
+              {alert.severity || 'CRITICAL'} SECURITY BREACH
+            </span>
+            <span style={{ fontWeight: 800, fontSize: '0.9375rem', letterSpacing: '0.02em' }}>
+              {alert.title || 'Security Breach Detected!'}
+            </span>
+          </div>
+          <div style={{ fontSize: '0.8125rem', color: '#fee2e2', marginTop: 2, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span>Source: <strong>{alert.source_device || alert.source_ip || 'Unknown'}</strong></span>
+            {alert.destination_device && <span>Target: <strong>{alert.destination_device}</strong></span>}
+            <span style={{ opacity: 0.9 }}>• {alert.message?.slice(0, 95)}{alert.message?.length > 95 ? '...' : ''}</span>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+        <button
+          onClick={onInvestigate}
+          className="btn btn-sm"
+          style={{ background: '#ffffff', color: '#991b1b', fontWeight: 800, border: 'none' }}
+        >
+          🔍 Investigate
+        </button>
+        <button
+          onClick={onSimulate}
+          className="btn btn-sm"
+          style={{ background: 'rgba(255,255,255,0.2)', color: '#ffffff', fontWeight: 700, border: '1px solid rgba(255,255,255,0.4)' }}
+        >
+          🛡️ What-If Twin
+        </button>
+        <button
+          onClick={onDismiss}
+          style={{ background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', padding: 4, fontSize: '1rem', lineHeight: 1 }}
+          title="Dismiss Alert"
+        >
+          ✕
+        </button>
+      </div>
     </div>
   );
 }
@@ -223,6 +296,47 @@ function MainApp() {
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [alerts, setAlerts] = useState([]);
   const [sysStatus, setSysStatus] = useState(null);
+  const [activeBreachAlert, setActiveBreachAlert] = useState(null);
+  const alertOccurrenceMapRef = useRef(null);
+
+  const checkAndAlertBreach = (newAlerts, forceAlertId = null) => {
+    if (!Array.isArray(newAlerts) || newAlerts.length === 0) return;
+
+    // First load: record current counts without blaring siren
+    if (alertOccurrenceMapRef.current === null) {
+      alertOccurrenceMapRef.current = new Map(newAlerts.map(a => [a.id, a.occurrence_count || 1]));
+      return;
+    }
+
+    // Find any alert that is new OR has an incremented occurrence_count OR matches forceAlertId
+    const freshAlerts = newAlerts.filter(a => {
+      const prevCount = alertOccurrenceMapRef.current.get(a.id);
+      if (prevCount === undefined) return true;
+      if (forceAlertId && a.id === forceAlertId) return true;
+      return (a.occurrence_count || 1) > prevCount;
+    });
+
+    // Update the occurrence map
+    newAlerts.forEach(a => alertOccurrenceMapRef.current.set(a.id, a.occurrence_count || 1));
+
+    if (freshAlerts.length === 0) return;
+
+    // Look for high/critical security events or breach indicators
+    const breach = freshAlerts.find(a => {
+      const sev = (a.severity || '').toUpperCase();
+      const type = (a.event_type || a.rule_name || a.title || '').toUpperCase();
+      return sev === 'CRITICAL' || sev === 'HIGH' ||
+        type.includes('BREACH') || type.includes('COMPROMISED') ||
+        type.includes('PORT_SCAN') || type.includes('CRITICAL_ASSET') ||
+        type.includes('EXFILTRATION');
+    });
+
+    if (breach) {
+      playBreachAlarm();
+      setActiveBreachAlert(breach);
+      showToast(`🚨 SECURITY BREACH ALERT: ${breach.title}`, 'error');
+    }
+  };
 
   useEffect(() => {
     if (isDemoMode) {
@@ -246,13 +360,31 @@ function MainApp() {
           api.getAlerts({ limit: 20, status: 'New' }).catch(() => ({ items: [] })),
           api.getSystemStatus().catch(() => null)
         ]);
-        setAlerts(al?.items || al || []);
+        const items = al?.items || al || [];
+        setAlerts(items);
         setSysStatus(st);
+        checkAndAlertBreach(items);
       } catch (_) {}
     };
     fetchExtras();
-    const iv = setInterval(fetchExtras, 8000);
-    return () => clearInterval(iv);
+    const iv = setInterval(fetchExtras, 5000);
+
+    const onRefresh = (e) => {
+      const targetId = e?.detail?.alert_id;
+      api.getAlerts({ limit: 20, status: 'New' })
+        .then(al => {
+          const items = al?.items || al || [];
+          setAlerts(items);
+          checkAndAlertBreach(items, targetId);
+        })
+        .catch(() => {});
+    };
+    window.addEventListener('netguardian_refresh', onRefresh);
+
+    return () => {
+      clearInterval(iv);
+      window.removeEventListener('netguardian_refresh', onRefresh);
+    };
   }, [token]);
 
   const navigateTo = (newTab, payload = null) => {
@@ -300,6 +432,21 @@ function MainApp() {
         setIsDemoMode={setIsDemoMode}
         systemMode={sysStatus?.system_mode || 'SIMULATION'}
       />
+
+      {activeBreachAlert && (
+        <BreachAlertBanner
+          alert={activeBreachAlert}
+          onDismiss={() => setActiveBreachAlert(null)}
+          onInvestigate={() => {
+            navigateTo('threats');
+            setActiveBreachAlert(null);
+          }}
+          onSimulate={() => {
+            navigateTo('what-if');
+            setActiveBreachAlert(null);
+          }}
+        />
+      )}
 
       <main style={{ flex: 1, padding: '0 20px' }}>
         {pages[tab] || pages.dashboard}

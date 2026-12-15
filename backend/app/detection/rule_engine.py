@@ -872,6 +872,58 @@ class RuleDetectionEngine:
                 ai_explanation=json.dumps(ai_res["explanation"])
             )
 
+        elif ev_type in ["DATA_BREACH", "DATA_EXFILTRATION", "7"]:
+            if device:
+                device.status = "COMPROMISED"
+                device.risk_score = 96.0
+                device.trust_score = 10.0
+
+            tr = TrafficRecord(
+                timestamp=utcnow(),
+                source_ip=source_ip,
+                destination_ip="192.168.1.21",
+                protocol="TCP",
+                source_port=49444,
+                destination_port=5432,
+                packet_count=180,
+                bytes=8500000,
+                duration=0.85,
+                is_anomalous=1
+            )
+            self.db.add(tr)
+
+            dev_role = device.device_type if device else "endpoint"
+            ai_res = ai_detector.predict({
+                "packet_count": 180,
+                "bytes": 8500000,
+                "connection_count": 5,
+                "duration": 0.85,
+                "unique_dst_ports": 2,
+                "unique_dst_ips": 2,
+                "failed_connections": 0,
+                "traffic_rate": 10000000.0,
+                "lateral_movement": 1
+            }, role=dev_role)
+
+            return self.create_or_update_alert(
+                event_type="DATA_BREACH",
+                source_device=source_label,
+                destination_device="Database",
+                severity="CRITICAL",
+                title="Active Data Breach & Unauthorized Exfiltration Detected",
+                message=f"CRITICAL DATA BREACH: Massive unauthorized data extraction detected from Database (192.168.1.21) by host {source_label} ({source_ip}). Digital Twin triggers immediate high-urgency breach alert.",
+                rule_name="RULE-07: DATA_BREACH",
+                recommendation="Immediately sever host connections, isolate source machine in Digital Twin, and lock down database credentials.",
+                confidence=0.99,
+                detection_method="RULE+AI",
+                detected_by="rule+ai",
+                source_ip=source_ip,
+                destination_ip="192.168.1.21",
+                ai_score=ai_res["anomaly_score"],
+                ai_confidence=ai_res["confidence"],
+                ai_explanation=json.dumps(ai_res["explanation"])
+            )
+
         else: # COMPROMISED_HOST, 6
             if device:
                 device.status = "COMPROMISED"

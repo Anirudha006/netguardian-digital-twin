@@ -127,10 +127,86 @@ class DemoScenarioManager:
             "action": "Click Step 1 to begin."
         })
 
+    def _ensure_rogue_device(self, db: Session, step_number: int) -> Device:
+        """Ensure the rogue demonstration device exists in DB and Digital Twin."""
+        rogue = db.query(Device).filter(
+            (Device.device_name == self.rogue_device_name) | (Device.ip_address == self.rogue_device_ip)
+        ).first()
+        if not rogue:
+            rogue = Device(
+                device_name=self.rogue_device_name,
+                ip_address=self.rogue_device_ip,
+                mac_address="00:E0:4C:68:01:99",
+                device_type="Laptop",
+                os_type="Kali Linux",
+                criticality="MEDIUM",
+                trust_level="UNTRUSTED",
+                status="SUSPICIOUS" if step_number >= 7 else "ONLINE",
+                risk_score=78.0 if step_number >= 7 else 20.0,
+                trust_score=22.0 if step_number >= 7 else 50.0,
+                is_isolated=step_number >= 11,
+                device_source="OBSERVED",
+                is_registered=False,
+                first_seen=utcnow(),
+                last_seen=utcnow()
+            )
+            db.add(rogue)
+            db.flush()
+
+            switch = db.query(Device).filter(Device.device_name == "Switch").first()
+            if switch:
+                conn = NetworkConnection(
+                    source_device_id=rogue.id,
+                    destination_device_id=switch.id,
+                    protocol="ETHERNET",
+                    source_port=0,
+                    destination_port=0,
+                    packet_count=1,
+                    bytes_transferred=64,
+                    timestamp=utcnow()
+                )
+                db.add(conn)
+            db.commit()
+            digital_twin.sync_from_database(db)
+        else:
+            changed = False
+            if rogue.device_name != self.rogue_device_name:
+                rogue.device_name = self.rogue_device_name
+                changed = True
+            switch = db.query(Device).filter(Device.device_name == "Switch").first()
+            if switch:
+                existing_conn = db.query(NetworkConnection).filter(
+                    (NetworkConnection.source_device_id == rogue.id) &
+                    (NetworkConnection.destination_device_id == switch.id)
+                ).first()
+                if not existing_conn:
+                    conn = NetworkConnection(
+                        source_device_id=rogue.id,
+                        destination_device_id=switch.id,
+                        protocol="ETHERNET",
+                        source_port=0,
+                        destination_port=0,
+                        packet_count=1,
+                        bytes_transferred=64,
+                        timestamp=utcnow()
+                    )
+                    db.add(conn)
+                    changed = True
+            if changed:
+                db.commit()
+                digital_twin.sync_from_database(db)
+
+        if self.rogue_device_name not in digital_twin.graph:
+            digital_twin.sync_from_database(db)
+        return rogue
+
     def execute_step(self, step_number: int, db: Session, user: Optional[User] = None) -> Dict[str, Any]:
         """Execute logic for a specific step in the 12-step scenario calling real engine logic."""
         self.current_step = step_number
         rule_engine = RuleDetectionEngine(db)
+
+        if step_number >= 3:
+            self._ensure_rogue_device(db, step_number)
 
         if step_number == 1:
             # Baseline network ensured
@@ -149,44 +225,7 @@ class DemoScenarioManager:
 
         elif step_number == 3:
             # Introduce Rogue device (OBSERVED & unregistered)
-            rogue = db.query(Device).filter(Device.ip_address == self.rogue_device_ip).first()
-            if not rogue:
-                rogue = Device(
-                    device_name=self.rogue_device_name,
-                    ip_address=self.rogue_device_ip,
-                    mac_address="00:E0:4C:68:01:99",
-                    device_type="Laptop",
-                    os_type="Kali Linux",
-                    criticality="MEDIUM",
-                    trust_level="UNTRUSTED",
-                    status="ONLINE",
-                    risk_score=20.0,
-                    trust_score=50.0,
-                    is_isolated=False,
-                    device_source="OBSERVED",
-                    is_registered=False,
-                    first_seen=utcnow(),
-                    last_seen=utcnow()
-                )
-                db.add(rogue)
-                db.flush()
-
-                # Structural connection to Switch
-                switch = db.query(Device).filter(Device.device_name == "Switch").first()
-                if switch:
-                    conn = NetworkConnection(
-                        source_device_id=rogue.id,
-                        destination_device_id=switch.id,
-                        protocol="ETHERNET",
-                        source_port=0,
-                        destination_port=0,
-                        packet_count=1,
-                        bytes_transferred=64,
-                        timestamp=utcnow()
-                    )
-                    db.add(conn)
-                db.commit()
-
+            self._ensure_rogue_device(db, step_number)
             # Rule check for unknown device
             rule_engine.check_unknown_device(self.rogue_device_ip)
             digital_twin.sync_from_database(db)
@@ -254,7 +293,10 @@ class DemoScenarioManager:
 
         elif step_number == 8:
             # Digital Twin highlights node
-            rogue = db.query(Device).filter(Device.ip_address == self.rogue_device_ip).first()
+            self._ensure_rogue_device(db, step_number)
+            rogue = db.query(Device).filter(
+                (Device.device_name == self.rogue_device_name) | (Device.ip_address == self.rogue_device_ip)
+            ).first()
             if rogue:
                 rogue.status = "SUSPICIOUS"
                 rogue.risk_score = 78.0
@@ -264,6 +306,9 @@ class DemoScenarioManager:
 
         elif step_number in [9, 10]:
             # Run What-If simulation
+            self._ensure_rogue_device(db, step_number)
+            if self.rogue_device_name not in digital_twin.graph:
+                digital_twin.sync_from_database(db)
             digital_twin.simulate_what_if_compromise(
                 source_device_name=self.rogue_device_name,
                 db=db,
@@ -272,6 +317,9 @@ class DemoScenarioManager:
 
         elif step_number in [11, 12]:
             # Simulate isolation
+            self._ensure_rogue_device(db, step_number)
+            if self.rogue_device_name not in digital_twin.graph:
+                digital_twin.sync_from_database(db)
             digital_twin.simulate_isolation(
                 target_device_name=self.rogue_device_name,
                 db=db

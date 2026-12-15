@@ -301,6 +301,13 @@ class DigitalTwinEngine:
         if source_device_name not in self.graph:
             dev = db.query(Device).filter(Device.device_name == source_device_name).first()
             if not dev:
+                dev = db.query(Device).filter(
+                    (Device.ip_address == "192.168.1.199") |
+                    (Device.device_name.ilike(f"%{source_device_name}%"))
+                ).first()
+                if dev:
+                    source_device_name = dev.device_name
+            if not dev:
                 raise ValueError(f"Device {source_device_name} not found in Digital Twin.")
             self.sync_from_database(db)
 
@@ -624,6 +631,13 @@ class DigitalTwinEngine:
         - Provides Before and After comparison
         """
         device = db.query(Device).filter(Device.device_name == target_device_name).first()
+        if not device:
+            device = db.query(Device).filter(
+                (Device.ip_address == "192.168.1.199") |
+                (Device.device_name.ilike(f"%{target_device_name}%"))
+            ).first()
+            if device:
+                target_device_name = device.device_name
         if not device:
             raise ValueError(f"Device {target_device_name} not found in database.")
 

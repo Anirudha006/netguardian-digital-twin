@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import {
   Shield, Activity, Network, AlertTriangle, Crosshair,
   BarChart3, FileText, Settings, LogOut, User, Play,
-  Layers, HelpCircle, Bell, ChevronDown, Search, X, Radio, Check, Tv
+  Layers, HelpCircle, Bell, ChevronDown, Search, X, Radio, Check, Tv,
+  Volume2, VolumeX
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { api } from '../../services/api';
+import { isSoundMuted, toggleSoundMuted, playBreachAlarm, playTestTone } from '../../utils/audioAlarm';
 
 function getNotifCategory(alert) {
   const sev = (alert.severity || '').toUpperCase();
@@ -51,6 +53,7 @@ export default function Navbar({
   const { user, logout, isAdmin } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [soundMuted, setSoundMutedState] = useState(isSoundMuted());
   const [readNotifIds, setReadNotifIds] = useState(() => {
     try {
       const stored = localStorage.getItem('ng_read_notifs');
@@ -59,6 +62,22 @@ export default function Navbar({
       return [];
     }
   });
+
+  useEffect(() => {
+    const onSoundChange = (e) => {
+      setSoundMutedState(e.detail?.muted ?? isSoundMuted());
+    };
+    window.addEventListener('ng_sound_changed', onSoundChange);
+    return () => window.removeEventListener('ng_sound_changed', onSoundChange);
+  }, []);
+
+  const handleToggleSound = () => {
+    const next = toggleSoundMuted();
+    setSoundMutedState(next);
+    if (!next) {
+      playTestTone();
+    }
+  };
 
   // Sync server-side notification read state (Task 6)
   useEffect(() => {
@@ -172,6 +191,20 @@ export default function Navbar({
               <HelpCircle size={16} color="#64748b" />
             </button>
 
+            {/* Audio Alarm Sound Toggle */}
+            <button
+              onClick={handleToggleSound}
+              className="btn btn-ghost btn-sm"
+              style={{
+                position: 'relative',
+                padding: '5px 8px',
+                color: soundMuted ? '#94a3b8' : '#dc2626'
+              }}
+              title={soundMuted ? "Breach Warning Sound: MUTED (Click to Enable)" : "Breach Warning Sound: ACTIVE (Click to Mute)"}
+            >
+              {soundMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            </button>
+
             {/* Notification bell (Task 9) */}
             <div style={{ position: 'relative' }}>
               <button
@@ -201,6 +234,14 @@ export default function Navbar({
                       )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <button
+                        onClick={() => playBreachAlarm()}
+                        className="btn-ghost"
+                        style={{ fontSize: '0.725rem', color: '#dc2626', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', display: 'flex', alignItems: 'center', gap: 3 }}
+                        title="Test warning alarm sound"
+                      >
+                        🚨 Test Alarm
+                      </button>
                       {unreadCount > 0 && (
                         <button
                           onClick={handleMarkAllRead}

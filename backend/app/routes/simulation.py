@@ -130,7 +130,12 @@ def execute_demo_step(
     if step_in.step_number < 1 or step_in.step_number > 12:
         raise HTTPException(status_code=400, detail="Step number must be between 1 and 12")
 
-    result = demo_manager.execute_step(step_in.step_number, db, user=current_user)
+    try:
+        result = demo_manager.execute_step(step_in.step_number, db, user=current_user)
+    except Exception as e:
+        logger.error(f"Error executing demo step {step_in.step_number}: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to execute demo step {step_in.step_number}: {str(e)}")
+
     return {
         "step_number": result["step_number"],
         "title": result["title"],

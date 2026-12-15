@@ -110,9 +110,10 @@ export default function DashboardPage({ onNavigate, onOpenDemo }) {
     setMsg(`Simulating ${type.replace(/_/g, ' ')}…`);
     try {
       const src = type === 'PORT_SCAN' ? '192.168.1.199' : '192.168.1.10';
-      await api.triggerSecurityEvent(type, src, '192.168.1.20');
+      const res = await api.triggerSecurityEvent(type, src, '192.168.1.20');
       await loadData(false);
       setMsg(`✅ ${type.replace(/_/g, ' ')} event triggered.`);
+      window.dispatchEvent(new CustomEvent('netguardian_refresh', { detail: { alert_id: res?.alert_id, event: type } }));
     } catch (e) {
       setMsg(`Error: ${e.message}`);
     } finally {

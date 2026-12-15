@@ -71,6 +71,16 @@ const SIMULATION_SCENARIOS = [
     desc: 'Host flagged as compromised with lateral movement traffic targeting protected core assets.',
     defaultSource: '192.168.1.10',
     defaultTarget: '192.168.1.21'
+  },
+  {
+    id: 'DATA_BREACH',
+    title: '7. Active Data Breach & Exfiltration',
+    severity: 'CRITICAL',
+    badgeColor: '#991b1b',
+    icon: '🚨',
+    desc: 'Unauthorized exfiltration of sensitive records from Database with external C2 flow. Immediate siren alarm triggered.',
+    defaultSource: '192.168.1.10',
+    defaultTarget: '192.168.1.21'
   }
 ];
 
@@ -211,6 +221,7 @@ export default function ThreatsPage({ onNavigate }) {
       showToast(`Simulated event triggered: ${res.message || 'Alert generated'}`, 'success');
       setSimModalOpen(false);
       await loadAlerts();
+      window.dispatchEvent(new CustomEvent('netguardian_refresh', { detail: { alert_id: res.alert_id, scenario: selectedScenario } }));
     } catch (err) {
       showToast(err.message || 'Simulation execution failed', 'error');
     } finally {
